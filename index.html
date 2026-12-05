@@ -2255,7 +2255,7 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
  </button>
  <button type="button" class="stat" id="statSettings" onclick="openSettingsModal()">
   <div class="stat-top"><span>الإعدادات</span><span class="stat-icon">⚙️</span></div>
-  <strong id="settingsVersionBadge">v4.8</strong>
+  <strong id="settingsVersionBadge">v4.8.1</strong>
   <div class="stat-foot"><span id="settingsCardFootText">الإصدار، التحديثات، المظهر واللغة</span><span>←</span></div>
  </button>
 </section>
@@ -2406,12 +2406,12 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
     <h2 style="font-size:15px;margin:0">معلومات الإصدار والتحديثات</h2>
     <span id="updateAvailableBadge" class="update-pill-alert hidden">🔔 تحديث جديد متاح</span>
    </div>
-   <span class="badge" id="appVersionTag">الإصدار v4.8</span>
+   <span class="badge" id="appVersionTag">الإصدار v4.8.1</span>
   </div>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px">
    <div>
     <div id="updateStatusTitle" style="font-weight:800;font-size:14px">جاري التحقق من حالة التحديثات...</div>
-    <div id="updateStatusDesc" class="sub">النسخة المثبتة حالياً: v4.8 — عند توفر إصدار أحدث ستظهر ملاحظاته هنا.</div>
+    <div id="updateStatusDesc" class="sub">النسخة المثبتة حالياً: v4.8.1 — عند توفر إصدار أحدث ستظهر ملاحظاته هنا.</div>
     <div id="releaseNotesSettings" class="sub" style="display:none;margin-top:8px;white-space:pre-wrap"></div>
    </div>
    <div class="actions">
@@ -2421,7 +2421,7 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
    </div>
   </div>
   <div id="whatsNewBox" class="report-visits-box" style="margin-top:8px">
-   <div class="report-visits-head"><span>✨ ما الجديد في الإصدار</span><span class="badge" id="whatsNewVersionBadge">v4.8</span></div>
+   <div class="report-visits-head"><span>✨ ما الجديد في الإصدار</span><span class="badge" id="whatsNewVersionBadge">v4.8.1</span></div>
    <div class="report-visit-item">
     <div style="font-weight:800;font-size:13px">• قفل الثيمات والأيقونات بكود</div>
     <div class="sub">كل الثيمات والأيقونات عدا الأصلي مقفولة، وكود واحد يفتحهم معاً على الجهاز.</div>
@@ -4286,7 +4286,7 @@ window.toggleThemeMode=function(){
 syncThemeUI(getPreferredTheme());
 
 /* ===== نظام التحديثات والإعدادات (v3.9) ===== */
-const APP_VERSION='v4.8';window.CP_APP_VERSION=APP_VERSION;
+const APP_VERSION='v4.8.1';window.CP_APP_VERSION=APP_VERSION;
 const BUILD_VERSION=APP_VERSION;
 const LANG_STORAGE_KEY='clientpro_lang_mode';
 let pendingRemoteVersion=null;
@@ -5732,12 +5732,12 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 })();
 </script>
 <script id="cpOfflineMode">
-/* v4.8 offline-safe saving. Work is stored on the phone (IndexedDB) first when there is no usable network,
+/* v4.8.1 offline-safe saving. Work is stored on the phone (IndexedDB) first when there is no usable network,
    then uploaded automatically for the SAME signed-in account. Nothing is read from or shown out of the server while offline. */
 (function(){
  if(window.cpOffline)return;
  var DBN='clientpro_offline_v1',ST='queue',LAST_UID_KEY='clientpro_last_uid';
- var capture=false,flushing=false,count=0,timer=null,modal=null;
+ var capture=false,flushing=false,flushStart=0,count=0,timer=null,modal=null;
  function $(i){return document.getElementById(i)}
  function T(m){try{toast(m)}catch(_){}}
  function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -5764,8 +5764,15 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
   var raw=((err&&err.message)||'')+' '+((err&&err.name)||'')+' '+((err&&err.code)||'');
   return /fetch|network|abort|load failed|timed? ?out|offline|StorageUnknown/i.test(raw);
  }
- async function curUid(){
-  try{var s=await db.auth.getSession();var u=s&&s.data&&s.data.session&&s.data.session.user&&s.data.session.user.id;if(u)return u}catch(_){}
+ function withTimeout(p,ms,label){
+  return new Promise(function(res,rej){
+    var done=false;
+    var t=setTimeout(function(){if(done)return;done=true;var e=new Error((label||'request')+' timeout');e.name='TimeoutError';rej(e)},ms||15000);
+    Promise.resolve(p).then(function(v){if(done)return;done=true;clearTimeout(t);res(v)},function(e){if(done)return;done=true;clearTimeout(t);rej(e)});
+  });
+}
+async function curUid(){
+  try{var s=await withTimeout(db.auth.getSession(),8000,'auth');var u=s&&s.data&&s.data.session&&s.data.session.user&&s.data.session.user.id;if(u)return u}catch(_){}
   try{return localStorage.getItem(LAST_UID_KEY)||''}catch(_){return ''}
  }
  function wantQueue(){return capture||navigator.onLine===false}
@@ -5812,15 +5819,15 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
  async function playOne(e){
   if(e.type==='visit_add'){
    if(!e.visitId){
-    var ex=await db.from('visits').select('*').eq('customer_id',e.customerId).eq('visit_date',e.visit.visit_date);
+    var ex=await withTimeout(db.from('visits').select('*').eq('customer_id',e.customerId).eq('visit_date',e.visit.visit_date),15000,'visits');
     if(ex.error)throw ex.error;
     var hit=(ex.data||[]).find(function(v){return (v.problem_description||null)===(e.visit.problem_description||null)&&(v.notes||null)===(e.visit.notes||null)&&(!v.created_at||new Date(v.created_at).getTime()>=e.createdAt-120000)});
     if(hit){e.visitId=hit.id;e.partsDone=true;e.remDone=true;await put(e)}
    }
    if(!e.visitId){
     var v=e.visit,row={customer_id:e.customerId,visit_date:v.visit_date,problem_description:v.problem_description,notes:v.notes,reminder_at:v.reminder_at,status:v.status};
-    var r=await db.from('visits').insert(row).select().single();
-    if(r.error&&String(r.error.message||'').toLowerCase().indexOf('status')>-1){delete row.status;r=await db.from('visits').insert(row).select().single()}
+    var r=await withTimeout(db.from('visits').insert(row).select().single(),15000,'visit');
+    if(r.error&&String(r.error.message||'').toLowerCase().indexOf('status')>-1){delete row.status;r=await withTimeout(db.from('visits').insert(row).select().single(),15000,'visit')}
     if(r.error)throw r.error;
     e.visitId=r.data.id;await put(e);
     try{localStorage.setItem('clientpro_visit_status_'+e.visitId,v.status)}catch(_){}
@@ -5832,22 +5839,22 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
   }
   if(e.photo&&!e.photoPath){
    var path=e.payload.id+'/'+(crypto.randomUUID?crypto.randomUUID():String(Date.now()))+'.jpg';
-   var up=await db.storage.from('customer-photos').upload(path,e.photo,{upsert:false,contentType:'image/jpeg'});
+   var up=await withTimeout(db.storage.from('customer-photos').upload(path,e.photo,{upsert:false,contentType:'image/jpeg'}),45000,'photo');
    if(up.error)throw up.error;
    e.photoPath=path;e.payload.device_photo=path;await put(e);
   }
   if(e.type==='customer_create'){
-   var q=await db.from('customers').select('id').eq('id',e.payload.id).maybeSingle();
+   var q=await withTimeout(db.from('customers').select('id').eq('id',e.payload.id).maybeSingle(),15000,'customer');
    if(q.error)throw q.error;
    if(!q.data){
-    var c=await db.rpc('clientpro_create_customer_visit',{p_customer:e.payload,p_parts:e.parts,p_visit:e.visit});
+    var c=await withTimeout(db.rpc('clientpro_create_customer_visit',{p_customer:e.payload,p_parts:e.parts,p_visit:e.visit}),20000,'save');
     if(c.error)throw c.error;
     await logAct(e.payload.id,'created','إضافة عميل مع الزيارة وقطع الغيار');
    }
    return;
   }
   /* customer_update */
-  if(!e.updDone){var up2=await db.from('customers').update(e.payload).eq('id',e.payload.id).select().single();if(up2.error)throw up2.error;e.updDone=true;await put(e)}
+  if(!e.updDone){var up2=await withTimeout(db.from('customers').update(e.payload).eq('id',e.payload.id).select().single(),15000,'update');if(up2.error)throw up2.error;e.updDone=true;await put(e)}
   if((e.initDate||e.parts.length)&&!e.visitDone){
    var vi=await db.from('visits').insert({customer_id:e.payload.id,visit_date:e.initDate||localDate(),problem_description:e.payload.problem_description,notes:e.payload.notes}).select().single();
    if(vi.error)throw vi.error;
@@ -5857,33 +5864,72 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
   }
   await logAct(e.payload.id,'updated','تعديل بيانات العميل');
  }
- async function canUpload(){
+ async function canUpload(manual){
   if(navigator.onLine===false)return null;
-  var g=$('cpOfflineGuard');if(g&&!g.classList.contains('hidden')&&!capture)return null;
-  try{var s=await db.auth.getSession();var u=s&&s.data&&s.data.session&&s.data.session.user&&s.data.session.user.id;return u||null}catch(_){return null}
+  if(!manual){var g=$('cpOfflineGuard');if(g&&!g.classList.contains('hidden')&&!capture)return null;}
+  try{var s=await withTimeout(db.auth.getSession(),8000,'auth');var u=s&&s.data&&s.data.session&&s.data.session.user&&s.data.session.user.id;return u||null}catch(_){return null}
  }
- async function flush(force){
-  if(flushing)return;flushing=true;var ok=0,fail=0;
+ async function flush(force,manual){
+  var res={ok:0,fail:0,skipped:0,skip:'',busy:false,error:''};
+  if(flushing){
+   if(Date.now()-(flushStart||0)<90000){res.busy=true;return res}
+   flushing=false;flushStart=0;
+  }
+  flushing=true;flushStart=Date.now();
+  var ok=0,fail=0,skipped=0,skip='',lastErr='';
   try{
-   var uid=await canUpload();
+   var uid=await canUpload(!!manual);
+   if(!uid){var gd=$('cpOfflineGuard');skip=(navigator.onLine===false)?'offline':((!capture&&gd&&!gd.classList.contains('hidden'))?'offline':'signin')}
    var list=uid?await all():[];
    for(var i=0;i<list.length;i++){
     var e=list[i];
-    if(e.uid&&e.uid!==uid)continue;
+    if(e.uid&&e.uid!==uid){skipped++;continue}
     if(e.state==='failed'&&!force)continue;
     try{
-     await playOne(e);await del(e.opId);ok++;
+     await withTimeout(playOne(e),120000,'upload');await del(e.opId);ok++;
     }catch(err){
-     if(isNet(err))break;
-     e.state='failed';e.error=String((err&&err.message)||err||'').slice(0,200);e.attempts=(e.attempts||0)+1;try{await put(e)}catch(_){}fail++;
+     if(isNet(err)){skip=skip||'net';break}
+     lastErr=String((err&&err.message)||err||'').slice(0,200);
+     e.state='failed';e.error=lastErr;e.attempts=(e.attempts||0)+1;try{await put(e)}catch(_){}fail++;
     }
    }
-  }catch(err){console.warn('offline flush',err)}
-  finally{flushing=false}
-  if(ok){T('اترفع '+ok+' شغل كان محفوظ على الموبايل');try{if(typeof loadCustomers==='function'&&$('app')&&!$('app').classList.contains('hidden'))await loadCustomers()}catch(_){}}
-  if(fail)T('فيه '+fail+' شغل مرفعش. افتح التفاصيل من الشريط تحت');
+  }catch(err){console.warn('offline flush',err);skip=skip||'net'}
+  finally{flushing=false;flushStart=0}
+  res.ok=ok;res.fail=fail;res.skipped=skipped;res.skip=skip;res.error=lastErr;
+  if(ok&&!manual){T('اترفع '+ok+' شغل كان محفوظ على الموبايل')}
+  if(ok){try{if(typeof loadCustomers==='function'&&$('app')&&!$('app').classList.contains('hidden'))await loadCustomers()}catch(_){}}
+  if(fail&&!manual)T('فيه '+fail+' شغل مرفعش. افتح التفاصيل من الشريط تحت');
   await refresh();
   if(count)schedule(fail?60000:20000);
+  return res;
+ }
+ function humanErr(m){
+  var t=String(m||'');
+  if(/row-level security|permission denied|policy/i.test(t))return 'السيرفر رفض الحفظ (صلاحيات الحساب)';
+  if(/duplicate key|already exists/i.test(t))return 'مسجل على السيرفر بالفعل';
+  if(/too large|maximum|payload/i.test(t))return 'حجم الصورة كبير على السيرفر';
+  if(/bucket|object not found/i.test(t))return 'مشكلة في تخزين الصور';
+  if(/jwt|token|session/i.test(t))return 'جلسة الدخول انتهت، سجّل دخول تاني';
+  return t.slice(0,120);
+ }
+ async function manualFlush(){
+  var b=$('cpoNow');if(!b||b.disabled)return;
+  var st=$('cpoStatus'),old=b.textContent;
+  b.disabled=true;b.textContent='جاري الرفع...';b.style.opacity='.75';
+  if(st){st.style.display='none';st.textContent=''}
+  var r;try{r=await flush(true,true)}catch(err){r={ok:0,fail:0,skipped:0,skip:'net',busy:false,error:''}}
+  b.disabled=false;b.textContent=old;b.style.opacity='';
+  var msg='',tone='ok';
+  if(r.busy){msg='الرفع شغال بالفعل. استنى لحظة وجرب تاني.';tone='warn'}
+  else if(r.ok){msg='اترفع '+r.ok+' شغل. اتأكد من الجدول.'}
+  else if(r.fail){msg='الشغل ماترفعش: '+humanErr(r.error||'')+'. راجع السبب تحت وابعتلي صورة.';tone='bad'}
+  else if(r.skip==='signin'){msg='مش مسجل دخول. سجّل دخول بنفس الحساب الأول وبعدين اضغط ارفع دلوقتي.';tone='warn'}
+  else if(r.skip==='offline'){msg='التطبيق لسه شايف إن مفيش نت. استنى ثانية وجرب تاني.';tone='warn'}
+  else if(r.skip==='net'){msg='النت قطع أثناء الرفع. الشغل محفوظ على الموبايل وهيرجع لوحده.';tone='warn'}
+  else if(r.skipped){msg='الشغل ده متسجل بحساب تاني. سجّل دخول بنفس الحساب اللي سجلت بيه.';tone='warn'}
+  else {msg='مفيش حاجة محتاجة رفع.';tone='warn'}
+  if(st){st.style.display='block';st.textContent=msg;st.style.color=tone==='bad'?'#b91c1c':(tone==='warn'?'#92400e':'#047857')}
+  T(msg);
  }
  function schedule(ms){clearTimeout(timer);timer=setTimeout(function(){flush(false)},ms||0)}
  /* ---------- banner + list ---------- */
@@ -5945,11 +5991,11 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
  function openList(){
   if(!modal){
    modal=document.createElement('div');modal.className='modal hidden';modal.id='cpOfflineModal';
-   modal.innerHTML='<div class="modalbox cpo-box" role="dialog" aria-modal="true"><div class="cpo-head"><h3>شغل على الموبايل</h3><button type="button" class="btn" id="cpoClose">إغلاق</button></div><p class="cpo-note">ده شغل اتسجل من غير نت. بيترفع لوحده لما تكون داخل بنفس الحساب والنت شغال. ماتمسحش بيانات التطبيق وماتحذفوش قبل ما يترفع.</p><div id="cpoList"></div><div class="cpo-act" style="margin-top:6px"><button type="button" class="btn primary" id="cpoNow">ارفع دلوقتي</button></div></div>';
+   modal.innerHTML='<div class="modalbox cpo-box" role="dialog" aria-modal="true"><div class="cpo-head"><h3>شغل على الموبايل</h3><button type="button" class="btn" id="cpoClose">إغلاق</button></div><p class="cpo-note">ده شغل اتسجل من غير نت. بيترفع لوحده لما تكون داخل بنفس الحساب والنت شغال. ماتمسحش بيانات التطبيق وماتحذفوش قبل ما يترفع.</p><div id="cpoStatus" class="cpo-note" style="display:none;font-weight:800"></div><div id="cpoList"></div><div class="cpo-act" style="margin-top:6px"><button type="button" class="btn primary" id="cpoNow">ارفع دلوقتي</button></div></div>';
    document.body.appendChild(modal);
    modal.addEventListener('click',function(e){if(e.target===modal)modal.classList.add('hidden')});
    $('cpoClose').onclick=function(){modal.classList.add('hidden')};
-   $('cpoNow').onclick=function(){flush(true)};
+   $('cpoNow').onclick=manualFlush;
    $('cpoList').addEventListener('click',async function(e){var b=e.target.closest('button[data-a]');if(!b)return;var a=b.getAttribute('data-a'),id=b.getAttribute('data-id');
     if(a==='ask'){b.closest('.cpo-act').innerHTML='<button type="button" class="btn primary" data-a="go" data-id="'+esc(id)+'">تأكيد المسح</button><button type="button" class="btn" data-a="no">رجوع</button>';return}
     if(a==='no'){refresh();return}
