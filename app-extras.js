@@ -5,7 +5,7 @@
 (fn=>document.readyState==='loading'?document.addEventListener('DOMContentLoaded',fn):fn())(()=>{
 'use strict';
 
-const APP_VERSION=String(window.CP_APP_VERSION||'4.6').replace(/^v/i,'');
+const APP_VERSION=String(window.CP_APP_VERSION||'4.8').replace(/^v/i,'');
 const VERSION_URLS=[
   'https://raw.githubusercontent.com/mohamedkany1-gif/CLIENT-PRO/main/version.json',
   'version.json'
@@ -387,6 +387,7 @@ function showUpd(){
 }
 
 function maybeShow(){
+  return;
   if(
     !updInfo||
     $('app').classList.contains('hidden')||
@@ -424,7 +425,6 @@ async function check(manual){
     }
 
     updInfo=v;
-    $('updBtn').classList.remove('hidden');
 
     if(LN&&localStorage.getItem('cp_upd_n')!==v.version){
       localStorage.setItem('cp_upd_n',v.version);

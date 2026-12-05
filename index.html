@@ -1632,27 +1632,36 @@ html[data-cp-design="barq"][data-cp-design] .login-card:before{content:"";positi
 (function(){
  var KEY='clientpro_lock_v2';
  try{localStorage.removeItem('clientpro_themes_unlocked_v1');}catch(_){}
- function read(){try{var o=JSON.parse(localStorage.getItem(KEY)||'null');return o&&o.ok===true;}catch(_){return false;}}
- function write(u,ok){try{if(ok)localStorage.setItem(KEY,JSON.stringify({u:u||'',ok:true}));else localStorage.removeItem(KEY);}catch(_){}}
+ function obj(){try{return JSON.parse(localStorage.getItem(KEY)||'null');}catch(_){return null;}}
+ function read(){var o=obj();return !!(o&&o.ok===true);}
+ function has(id){var o=obj();if(!o||o.ok!==true)return false;if(o.all===true)return true;return Array.isArray(o.items)&&o.items.indexOf(id)>-1;}
+ function write(u,ok,items){try{if(ok){var all=(items==='all');localStorage.setItem(KEY,JSON.stringify({u:u||'',ok:true,all:all,items:all?[]:(items||[])}));}else localStorage.removeItem(KEY);}catch(_){}}
  window.cpThemesUnlocked=function(){return read();};
- window.cpThemeLocked=function(id){return id!=='original'&&!read();};
+ window.cpThemeLocked=function(id){return id!=='original'&&!has(id);};
  window.cpLockClear=function(){write('',false);};
  function applyLocked(){
   try{var d=localStorage.getItem('clientpro_visual_design_v1');
-   if(d&&d!=='original'){localStorage.setItem('clientpro_visual_design_v1','original');document.documentElement.setAttribute('data-cp-design','original');location.reload();}}catch(_){}
+   if(d&&d!=='original'&&window.cpThemeLocked(d)){localStorage.setItem('clientpro_visual_design_v1','original');document.documentElement.setAttribute('data-cp-design','original');location.reload();}}catch(_){}
  }
  window.cpLockRefresh=async function(){
-  var was=read(),ok=false,uid='';
+  var ok=false,uid='',items=[];
   try{
    if(typeof db==='undefined')throw 0;
    var s=await db.auth.getSession();uid=s&&s.data&&s.data.session&&s.data.session.user&&s.data.session.user.id||'';
    if(!uid)throw 0;
-   var r=await db.rpc('clientpro_lock_status');
-   if(r.error)throw 0;
-   ok=(r.data===true);
-  }catch(_){ok=false;}
-  write(uid,ok);
-  if(was&&!ok)applyLocked();
+   var r=await db.rpc('clientpro_unlocked_items');
+   if(!r.error&&Array.isArray(r.data)){
+    if(r.data.indexOf('all')>-1){items='all';}
+    else{items=r.data.filter(function(x){return typeof x==='string';});}
+    ok=(items==='all'||items.length>0);
+   }else{
+    var r2=await db.rpc('clientpro_lock_status');
+    if(r2.error)throw 0;
+    ok=(r2.data===true);items=ok?'all':[];
+   }
+  }catch(_){ok=false;items=[];}
+  write(uid,ok,items);
+  applyLocked();
   return ok;
  };
  window.cpThemeRedeem=async function(code){
@@ -1665,7 +1674,7 @@ html[data-cp-design="barq"][data-cp-design] .login-card:before{content:"";positi
  };
 })();
 </script>
-<script id="cp-visual-boot">try{var cpSavedDesign=localStorage.getItem("clientpro_visual_design_v1");if(["original","atlas","studio","barq","pulse","royal","nile","sahara","layl"].includes(cpSavedDesign)&&(cpSavedDesign==="original"||window.cpThemesUnlocked()))document.documentElement.setAttribute("data-cp-design",cpSavedDesign);}catch(_){}</script>
+<script id="cp-visual-boot">try{var cpSavedDesign=localStorage.getItem("clientpro_visual_design_v1");if(["original","atlas","studio","barq","pulse","royal","nile","sahara","layl"].includes(cpSavedDesign)&&(cpSavedDesign==="original"||!window.cpThemeLocked(cpSavedDesign)))document.documentElement.setAttribute("data-cp-design",cpSavedDesign);}catch(_){}</script>
 
 <style id="cp-themes-v7">
 /* v7 presentation layer: three new themes + livelier dashboard cards. No app code or data is touched. */
@@ -2246,7 +2255,7 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
  </button>
  <button type="button" class="stat" id="statSettings" onclick="openSettingsModal()">
   <div class="stat-top"><span>الإعدادات</span><span class="stat-icon">⚙️</span></div>
-  <strong id="settingsVersionBadge">v4.6</strong>
+  <strong id="settingsVersionBadge">v4.8</strong>
   <div class="stat-foot"><span id="settingsCardFootText">الإصدار، التحديثات، المظهر واللغة</span><span>←</span></div>
  </button>
 </section>
@@ -2397,12 +2406,12 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
     <h2 style="font-size:15px;margin:0">معلومات الإصدار والتحديثات</h2>
     <span id="updateAvailableBadge" class="update-pill-alert hidden">🔔 تحديث جديد متاح</span>
    </div>
-   <span class="badge" id="appVersionTag">الإصدار v4.6</span>
+   <span class="badge" id="appVersionTag">الإصدار v4.8</span>
   </div>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px">
    <div>
     <div id="updateStatusTitle" style="font-weight:800;font-size:14px">جاري التحقق من حالة التحديثات...</div>
-    <div id="updateStatusDesc" class="sub">النسخة المثبتة حالياً: v4.6 — عند توفر إصدار أحدث ستظهر ملاحظاته هنا.</div>
+    <div id="updateStatusDesc" class="sub">النسخة المثبتة حالياً: v4.8 — عند توفر إصدار أحدث ستظهر ملاحظاته هنا.</div>
     <div id="releaseNotesSettings" class="sub" style="display:none;margin-top:8px;white-space:pre-wrap"></div>
    </div>
    <div class="actions">
@@ -2412,7 +2421,7 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
    </div>
   </div>
   <div id="whatsNewBox" class="report-visits-box" style="margin-top:8px">
-   <div class="report-visits-head"><span>✨ ما الجديد في الإصدار</span><span class="badge" id="whatsNewVersionBadge">v4.6</span></div>
+   <div class="report-visits-head"><span>✨ ما الجديد في الإصدار</span><span class="badge" id="whatsNewVersionBadge">v4.8</span></div>
    <div class="report-visit-item">
     <div style="font-weight:800;font-size:13px">• قفل الثيمات والأيقونات بكود</div>
     <div class="sub">كل الثيمات والأيقونات عدا الأصلي مقفولة، وكود واحد يفتحهم معاً على الجهاز.</div>
@@ -2430,6 +2439,12 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
     <div class="sub">تبديل سلس بين الوضع الليلي والنهاري، وضبط اتجاه ولغة الواجهة بين العربية والإنجليزية.</div>
    </div>
   </div>
+ </div>
+
+ <div class="panel hidden" id="cpAdminCodesPanel" style="margin-bottom:14px">
+  <div class="toolbar" style="margin-bottom:6px"><h2 style="font-size:15px;margin:0">التحكم في فتح الثيمات والأيقونات</h2></div>
+  <div class="sub" style="margin:0 0 10px">لك أنت بس: كود لكل ثيم، ومين مفتوحله إيه، وقفل أو فتح لأي حساب.</div>
+  <button type="button" class="btn primary" id="cpAdminCodesOpen">إدارة الأكواد والحسابات</button>
  </div>
 
  <div class="panel hidden" id="appIconPanel" style="margin-bottom:14px">
@@ -2952,7 +2967,7 @@ $('loginForm').addEventListener('submit',async e=>{
     if(!showApp(data)){await failClosedSession('تعذر فتح التطبيق بأمان. سجّل الدخول مرة أخرى.');return;}
     startSessionGuards();
     await loadCustomers();
-    toast(isAdmin?'أهلاً بك':'أهلاً بك Mohamed helal');
+    toast(isAdmin?'أهلاً بك كني':'أهلاً بك Mohamed helal');
   }catch(err){
     console.error(err);
     if(authEstablished){await failClosedSession('تعذر إكمال التحقق الأمني. سجّل الدخول مرة أخرى.');return;}
@@ -3586,7 +3601,9 @@ $('customerForm').addEventListener('submit',async e=>{
   const invalid=[...$('initialPartsEditor').querySelectorAll('.part-row')].some(r=>r.querySelector('.p-name').value.trim()&&(!(Number(r.querySelector('.p-qty').value)>0)||Number(r.querySelector('.p-price').value)<0));
   if(invalid){toast('راجع كمية وسعر قطع الغيار');return}
   $('saveBtn').disabled=true;
+  let cpW=false;
   try{
+    if(window.cpOffline&&window.cpOffline.active()){if(await window.cpOffline.captureCustomer({id,old,parts})){resetForm();return}}
     let photoPath=old?.device_photo||null;
     if(selectedPhotoFile)photoPath=await uploadPhoto(selectedPhotoFile,id);
     else if(!currentPhotoPath)photoPath=null;
@@ -3608,6 +3625,7 @@ $('customerForm').addEventListener('submit',async e=>{
     if(old){
       const result=await db.from('customers').update(payload).eq('id',id).select().single();
       if(result.error)throw result.error;
+      cpW=true;
       if(initDateVal||parts.length){
         const {data:visit,error:visitError}=await db.from('visits').insert({customer_id:id,visit_date:initDateVal||localDate(),problem_description:payload.problem_description,notes:payload.notes}).select().single();
         if(visitError)throw visitError;
@@ -3620,6 +3638,7 @@ $('customerForm').addEventListener('submit',async e=>{
       const visit={visit_date:initDateVal||localDate(),problem_description:payload.problem_description,notes:payload.notes};
       const {data,error}=await db.rpc('clientpro_create_customer_visit',{p_customer:payload,p_parts:parts,p_visit:visit});
       if(error)throw error;
+      cpW=true;
       const savedId=typeof data==='string'?data:(data?.id||id);
       await logActivity(savedId,'created','إضافة عميل مع الزيارة وقطع الغيار');
       toast('تم حفظ العميل والزيارة وقطع الغيار');
@@ -3627,6 +3646,7 @@ $('customerForm').addEventListener('submit',async e=>{
     resetForm();
     await loadCustomers();
   }catch(err){
+    if(!cpW&&window.cpOffline&&window.cpOffline.isNet(err)){if(await window.cpOffline.captureCustomer({id,old,parts})){resetForm();return}}
     console.error('CLIENT PRO save error:',err);
     toast('تعذر الحفظ: '+(err?.message||'راجع الاتصال والصلاحيات'));
   }finally{$('saveBtn').disabled=false}
@@ -3770,7 +3790,11 @@ $('visitForm').addEventListener('submit',async e=>{
   if(!vDate){toast('اختر اليوم والشهر والسنة للزيارة');return}
   if([...$('partsEditor').querySelectorAll('.part-row')].some(r=>r.querySelector('.p-name').value.trim()&&(!(Number(r.querySelector('.p-qty').value)>0)||Number(r.querySelector('.p-price').value)<0))){toast('راجع كمية وسعر قطع الغيار');return}
   $('saveVisitBtn').disabled=true;
+  let cpW=false;
+  const cpVisitCtx=()=>({customerId,vDate,parts,problem:$('visitProblem').value.trim()||null,notes:$('visitNotes').value.trim()||null,reminder:$('visitReminderAt').value?new Date($('visitReminderAt').value).toISOString():null,status:normalizeVisitStatus($('visitStatus')?.value||'قيد متابعة')});
+  const cpVisitDone=()=>{toast('الزيارة اتحفظت على الموبايل وهتترفع لوحدها لما النت يرجع');setDMYValue('vDay','vMonth','vYear',localDate());$('visitReminderAt').value='';$('visitProblem').value='';$('visitNotes').value='';$('partsEditor').innerHTML='';updatePartsTotal('partsEditor','partsTotal');syncReminderLabels()};
   try{
+    if(window.cpOffline&&window.cpOffline.active()){if(await window.cpOffline.captureVisit(cpVisitCtx())){cpVisitDone();return}}
     const visitReminderIso=$('visitReminderAt').value?new Date($('visitReminderAt').value).toISOString():null;
     const chosenStatus=normalizeVisitStatus($('visitStatus')?.value||'قيد متابعة');
     let visit,error;
@@ -3793,6 +3817,7 @@ $('visitForm').addEventListener('submit',async e=>{
     }
     if(visit?.id){try{localStorage.setItem('clientpro_visit_status_'+visit.id,chosenStatus)}catch(_){}}
     if(error)throw error;
+    cpW=true;
     if(visitReminderIso){
       await db.from('customers').update({reminder_at:visitReminderIso}).eq('id',customerId);
     }
@@ -3813,6 +3838,7 @@ $('visitForm').addEventListener('submit',async e=>{
     await loadVisitHistory(customerId);
     await loadCustomers();
   }catch(err){
+    if(!cpW&&window.cpOffline&&window.cpOffline.isNet(err)){if(await window.cpOffline.captureVisit(cpVisitCtx())){cpVisitDone();return}}
     console.error(err);
     toast('تعذر حفظ الزيارة. راجع الصلاحيات وحاول مرة أخرى');
   }finally{$('saveVisitBtn').disabled=false}
@@ -4260,7 +4286,7 @@ window.toggleThemeMode=function(){
 syncThemeUI(getPreferredTheme());
 
 /* ===== نظام التحديثات والإعدادات (v3.9) ===== */
-const APP_VERSION='v4.6';window.CP_APP_VERSION=APP_VERSION;
+const APP_VERSION='v4.8';window.CP_APP_VERSION=APP_VERSION;
 const BUILD_VERSION=APP_VERSION;
 const LANG_STORAGE_KEY='clientpro_lang_mode';
 let pendingRemoteVersion=null;
@@ -4320,29 +4346,32 @@ async function fetchLatestRemoteVersion(){
 }
 
 function updateBannerVisible(info){
+  return false;
   if(!info||compareVersionStrings(info.latest_version,BUILD_VERSION)<=0)return false;
   let dismissed='';try{dismissed=localStorage.getItem('cp_update_dismissed_'+info.latest_version)||'';}catch(_){}
   return dismissed!=='1';
 }
+function cpShowUpdatePopup(info){
+  if(!info||window.__cpUpdShown===info.latest_version)return;
+  const app=$('app');if(!app||app.classList.contains('hidden'))return;
+  window.__cpUpdShown=info.latest_version;
+  const old=$('cpUpdPop');if(old)old.remove();
+  const esc2=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const lines=String(info.release_notes||'').split(/\r?\n/).map(x=>x.replace(/^\s*[•\-\*]\s*/,'').trim()).filter(Boolean);
+  const m=document.createElement('div');m.className='modal';m.id='cpUpdPop';
+  m.innerHTML='<div class="modalbox cp-upd-box" role="dialog" aria-modal="true"><h3 class="cp-upd-title">فيه تحديث جديد</h3><div class="cp-upd-ver">الإصدار '+esc2(info.latest_version)+'<span> · إصدارك الحالي '+esc2(BUILD_VERSION)+'</span></div>'+(lines.length?'<ul class="cp-upd-list">'+lines.map(l=>'<li>'+esc2(l)+'</li>').join('')+'</ul>':'')+'<div class="cp-upd-actions"><button type="button" class="btn primary" id="cpUpdGo">حدّث دلوقتي</button><button type="button" class="btn" id="cpUpdLater">لاحقاً</button></div></div>';
+  document.body.appendChild(m);
+  m.addEventListener('click',e=>{if(e.target===m)m.remove();});
+  $('cpUpdLater').onclick=()=>m.remove();
+  $('cpUpdGo').onclick=()=>{m.remove();window.applyAppUpdate();};
+}
 function renderReleaseInfo(info,{notify=false}={}){
   latestReleaseInfo=info||null;
   const isNew=Boolean(info&&compareVersionStrings(info.latest_version,BUILD_VERSION)>0);
-  const banner=$('appUpdateBanner'),version=$('appUpdateVersion'),notes=$('appUpdateNotes'),settingsNotes=$('releaseNotesSettings');
   const badge=$('updateAvailableBadge');
-  if(banner){banner.hidden=!isNew||!updateBannerVisible(info);}
-  if(version)version.textContent=isNew?`الإصدار الجديد ${info.latest_version}`:'';
-  if(notes)notes.textContent=isNew?(info.release_notes||'يتوفر إصدار جديد للتطبيق.') :'';
-  if(settingsNotes){settingsNotes.style.display=isNew?'block':'none';settingsNotes.textContent=isNew?`ملاحظات الإصدار ${info.latest_version}:\n${info.release_notes||'يتوفر إصدار جديد للتطبيق.'}`:'';}
   if(badge){badge.classList.toggle('hidden',!isNew);if(isNew)badge.textContent=`🔔 تحديث ${info.latest_version}`;}
-  const settingsVersion=$('settingsVersionBadge');if(settingsVersion)settingsVersion.textContent=isNew?`${BUILD_VERSION} · ${info.latest_version}`:BUILD_VERSION;
-  const foot=$('settingsCardFootText');if(foot)foot.textContent=isNew?`تحديث جديد ${info.latest_version} · التفاصيل في الإعدادات`:'الإصدار، التحديثات، المظهر واللغة';
-  if(isNew&&notify){
-    let seen='';try{seen=localStorage.getItem('cp_update_notified_'+info.latest_version)||'';}catch(_){}
-    if(seen!=='1'){
-      toast(`فيه تحديث جديد للتطبيق (${info.latest_version})`);
-      try{localStorage.setItem('cp_update_notified_'+info.latest_version,'1');}catch(_){}
-    }
-  }
+  const ab=$('applyUpdateBtn');if(ab&&isNew){ab.classList.remove('hidden');ab.textContent='حدّث دلوقتي';}
+  if(isNew&&notify)cpShowUpdatePopup(info);
   if(typeof window.translateCurrentPage==='function')window.translateCurrentPage();
 }
 async function quickOnlineCheck(){
@@ -4351,15 +4380,21 @@ async function quickOnlineCheck(){
   try{const r=await fetch(`${SUPABASE_URL}/auth/v1/health`,{method:'GET',cache:'no-store',signal:controller.signal});return r.ok||r.type==='opaque';}
   catch(_){return false;}finally{clearTimeout(timer);}
 }
+const CP_VERSION_URLS=['https://mohamedkany1-gif.github.io/CLIENT-PRO/version.json','https://raw.githubusercontent.com/mohamedkany1-gif/CLIENT-PRO/main/version.json','./version.json'];
 async function fetchLatestRelease(){
-  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),4500);
-  try{
-    const res=await fetch(`./version.json?t=${Date.now()}`,{cache:'no-store',signal:controller.signal});
-    if(!res.ok)throw new Error('version.json unavailable');
-    const data=await res.json();
-    if(!data||!data.version)return null;
-    return {latest_version:String(data.version).trim(),release_notes:String(data.notes||''),released_at:data.released_at||null};
-  }finally{clearTimeout(timer);}
+  let lastErr=null;
+  for(const u of CP_VERSION_URLS){
+    const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),4500);
+    try{
+      const res=await fetch(`${u}?t=${Date.now()}`,{cache:'no-store',signal:controller.signal});
+      if(!res.ok)throw new Error('version.json unavailable');
+      const data=await res.json();
+      if(!data||!data.version)continue;
+      return {latest_version:String(data.version).trim(),release_notes:String(data.notes||''),released_at:data.released_at||null};
+    }catch(e){lastErr=e;}finally{clearTimeout(timer);}
+  }
+  if(lastErr)throw lastErr;
+  return null;
 }
 window.checkReleaseVersion=async function({manual=false,notify=false,skipConnectivity=false}={}){
   if(releaseCheckBusy)return {status:'busy'};
@@ -4421,11 +4456,11 @@ window.checkForAppUpdate=async function(manual=false){
     const hasRelease=releaseResult.status==='update';
     if(title)title.textContent=hasRelease?`فيه تحديث جديد للتطبيق (${releaseResult.info.latest_version})`:hasWaitingWorker?'تحديث لمكوّنات التطبيق جاهز':`أنت على أحدث إصدار (${BUILD_VERSION})`;
     if(desc){
-      if(hasRelease)desc.textContent=`ملاحظات الإصدار ${releaseResult.info.latest_version}: ${releaseResult.info.release_notes||'يتوفر إصدار جديد.'} نزّل الملف الجديد من GitHub كالمعتاد.`;
+      if(hasRelease)desc.textContent='اضغط «حدّث دلوقتي» لتطبيق الإصدار الجديد.';
       else if(hasWaitingWorker)desc.textContent='تحديث لمكوّنات التطبيق جاهز. استخدم «تحديث الآن» لتحديث الكاش.';
       else desc.textContent='لا يوجد تحديث جديد حالياً.';
     }
-    if($('applyUpdateBtn'))$('applyUpdateBtn').classList.toggle('hidden',!hasWaitingWorker);
+    if($('applyUpdateBtn'))$('applyUpdateBtn').classList.toggle('hidden',!(hasWaitingWorker||hasRelease));
     if(manual)toast(hasRelease?`فيه تحديث جديد للتطبيق (${releaseResult.info.latest_version})`:hasWaitingWorker?'تحديث التطبيق جاهز':`أنت على أحدث إصدار (${BUILD_VERSION})`);
   }catch(err){
     console.warn('Update check error:',err);
@@ -4446,6 +4481,14 @@ window.applyAppUpdate=async function(){
     titleText:'جاري تطبيق التحديث وتحديث الكاش...',
     descText:'سيتم إعادة تحميل التطبيق بالنسخة الجديدة خلال لحظات.'
   });
+  try{
+    const cpNative=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+    if(cpNative&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
+      if(applyBtn){applyBtn.disabled=false;applyBtn.textContent='حدّث دلوقتي';}
+      window.open('https://github.com/mohamedkany1-gif/CLIENT-PRO/releases/latest/download/app-debug.apk','_blank');
+      return;
+    }
+  }catch(_){}
   toast('جاري تطبيق التحديث...');
 
   try{
@@ -4520,7 +4563,7 @@ window.setAppLanguage=function(lang){
 
 function syncSettingsModalState(){
   const isDark=document.documentElement.classList.contains('dark');
-  if($('settingsVersionBadge'))$('settingsVersionBadge').textContent=latestReleaseInfo&&compareVersionStrings(latestReleaseInfo.latest_version,BUILD_VERSION)>0?`${BUILD_VERSION} · ${latestReleaseInfo.latest_version}`:APP_VERSION;
+  if($('settingsVersionBadge'))$('settingsVersionBadge').textContent=APP_VERSION;
   if($('appVersionTag'))$('appVersionTag').textContent=`الإصدار ${APP_VERSION}`;
   if($('currentThemeBadge'))$('currentThemeBadge').textContent=isDark?'الوضع الليلي':'الوضع النهاري';
   if($('setDarkModeBtn'))$('setDarkModeBtn').className=isDark?'btn mini primary':'btn mini';
@@ -5130,7 +5173,7 @@ const LOCK_SVG='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stro
 function showLockPanel(){
  el('cpThemeConfirm').hidden=true;
  el('cpThemeLockTitle').textContent=text('التصميم ده مقفول','This design is locked');
- el('cpThemeLockNote').textContent=text('اكتب الكود اللي أخدته عشان تفتح كل التصاميم على حسابك.','Enter your code to unlock all designs on your account.');
+ el('cpThemeLockNote').textContent=text('اكتب كود التصميم ده (وأيقونته) عشان يتفتح على حسابك.','Enter this design\'s code (and its icon) to unlock it on your account.');
  el('cpThemeCode').value='';el('cpThemeLockErr').textContent='';
  el('cpThemeUnlock').textContent=text('فتح','Unlock');el('cpThemeLockBack').textContent=text('رجوع للمعاينة','Back to preview');
  el('cpThemeLock').hidden=false;el('cpThemeLock').scrollIntoView({block:'nearest'});el('cpThemeCode').focus();
@@ -5211,9 +5254,11 @@ el('cpThemeCommit').onclick=()=>{
  if(window.cpThemeLocked(selected))return;
  let saved=true;try{localStorage.setItem(KEY,selected);}catch(_){saved=false;}
  current=selected;root.dataset.cpDesign=current;renderGallery();dialog.close();
+ try{window.dispatchEvent(new CustomEvent('cp-design-changed',{detail:{id:current}}));}catch(_){}
  el('cpThemeStorage').textContent=saved?text('تم تطبيق التصميم وحفظه على هذا المتصفح.','Design applied and saved in this browser.'):text('تم تطبيق التصميم لهذه الجلسة، لكن المتصفح منع حفظ الاختيار.','Design applied for this session. The browser prevented saving your choice.');
  el('cpThemeGrid').querySelector(`[data-cp-theme="${current}"]`).focus();
 };
+window.cpApplyDesignFromIcon=function(id){if(!definitions.some(function(d){return d.id===id;})||window.cpThemeLocked(id))return false;if(id===current)return true;try{localStorage.setItem(KEY,id);}catch(_){}current=id;root.dataset.cpDesign=id;renderGallery();return true;};
 new ResizeObserver(resizePreview).observe(el('cpThemeViewport'));
 new MutationObserver(()=>{renderGallery();if(dialog.open)updatePreview();}).observe(root,{attributes:true,attributeFilter:['lang','class']});
 renderGallery();
@@ -5414,6 +5459,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #appIconGrid .app-icon-item span{font-size:12px;font-weight:700}
 #appIconGrid .app-icon-item.sel img{box-shadow:0 0 0 3px var(--cp-accent,#a92835),0 2px 8px rgba(0,0,0,.18)}
 #appIconStatus{margin-top:8px}
+.cp-upd-box{width:min(380px,92vw);padding:22px 20px 18px;text-align:center}
+.cp-upd-title{margin:0 0 6px;font-size:19px;font-weight:800}
+.cp-upd-ver{font-size:15px;font-weight:800;color:var(--cp-accent,#a92835)}
+.cp-upd-ver span{font-size:12px;font-weight:600;color:#6c7380}
+.cp-upd-list{margin:14px 0 4px;padding:0;list-style:none;text-align:right;font-size:13.5px;line-height:1.9}
+.cp-upd-list li{padding:5px 0;border-top:1px solid rgba(128,128,128,.18)}
+.cp-upd-list li:first-child{border-top:0}
+.cp-upd-list li::before{content:'•';margin-inline-end:8px;color:var(--cp-accent,#a92835);font-weight:800}
+.cp-upd-actions{display:flex;gap:10px;margin-top:16px}
+.cp-upd-actions .btn{flex:1;justify-content:center}
+html.dark .cp-upd-ver span{color:#aab0bb}
 #appIconGrid .app-icon-item{position:relative}
 #appIconGrid .app-icon-lock{position:absolute;top:2px;inset-inline-end:8px;width:22px;height:22px;border-radius:50%;background:rgba(20,20,28,.85);color:#fff;display:flex;align-items:center;justify-content:center}
 #appIconGrid .app-icon-item.is-locked img{opacity:.78}
@@ -5429,6 +5485,43 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 html.dark #visitsReportModal .modalhead>.actions>.btn:not(.danger):not(.primary){background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 6l12 12M18 6L6 18' stroke='%23e8eef8' stroke-width='2.4' stroke-linecap='round'/></svg>")!important}
 html[data-cp-design="barq"] #visitsReportModal .modalhead>.actions>.btn:not(.danger):not(.primary){background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 6l12 12M18 6L6 18' stroke='%23e8eef8' stroke-width='2.4' stroke-linecap='round'/></svg>")!important}
 html[data-cp-design="layl"] #visitsReportModal .modalhead>.actions>.btn:not(.danger):not(.primary){background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M6 6l12 12M18 6L6 18' stroke='%23e8eef8' stroke-width='2.4' stroke-linecap='round'/></svg>")!important}
+
+#cpCodesModal .cpc-box{width:min(460px,100%);padding:18px 16px}
+.cpc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.cpc-head h3{margin:0;font-size:17px;font-weight:800}
+.cpc-new{display:flex;gap:8px;margin-bottom:6px}
+.cpc-new input{flex:1;min-width:0;padding:12px;font-size:16px;border-radius:12px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;font-family:inherit}
+.cpc-msg{min-height:18px;font-size:12.5px;margin:4px 2px 8px;color:#b3261e;font-weight:700}
+.cpc-fresh{display:none;margin:0 0 14px;padding:14px;border-radius:14px;border:1px dashed var(--cp-accent,#a92835);text-align:center}
+.cpc-fresh.on{display:block}
+.cpc-fresh .cpc-big{direction:ltr;font:800 24px/1.3 ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px;margin:6px 0 10px;user-select:all;-webkit-user-select:all}
+.cpc-fresh .cpc-row{display:flex;gap:8px;justify-content:center}
+.cpc-list{display:flex;flex-direction:column;gap:10px}
+.cpc-card{padding:12px 14px;border-radius:14px;border:1px solid rgba(128,128,128,.28)}
+.cpc-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cpc-name{font-weight:800;font-size:15px;overflow-wrap:anywhere}
+.cpc-pill{font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.cpc-pill.act{background:#ecfdf5;color:#047857}.cpc-pill.red{background:#eff6ff;color:#1d4ed8}.cpc-pill.rev{background:#f3f4f6;color:#6b7280}
+html.dark .cpc-pill.act{background:#123026;color:#6ee7b7}html.dark .cpc-pill.red{background:#16233b;color:#93c5fd}html.dark .cpc-pill.rev{background:#2a2d33;color:#aab0bb}
+.cpc-meta{font-size:12.5px;color:#6c7380;margin-top:5px;line-height:1.7;overflow-wrap:anywhere}
+html.dark .cpc-meta{color:#aab0bb}
+.cpc-code{direction:ltr;text-align:left;font:700 15px ui-monospace,Menlo,Consolas,monospace;margin-top:6px;user-select:all;-webkit-user-select:all}
+.cpc-act{display:flex;gap:8px;margin-top:8px}
+.cpc-act .btn{padding:7px 12px;font-size:13px}
+.cpc-empty{text-align:center;padding:18px;color:#6c7380;font-size:13px}
+.cpc-tabs{display:flex;gap:6px;margin-bottom:12px;padding:4px;border-radius:14px;background:rgba(128,128,128,.12)}
+.cpc-tabs button{flex:1;border:0;background:transparent;color:inherit;font:inherit;font-weight:800;font-size:14px;padding:9px 6px;border-radius:11px;cursor:pointer}
+.cpc-tabs button.on{background:var(--cp-accent,#a92835);color:#fff}
+.cpc-chips{display:flex;flex-wrap:wrap;gap:6px}
+.cpc-chip{border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;font:inherit;font-size:13px;font-weight:700;padding:7px 12px;border-radius:999px;cursor:pointer;min-height:36px}
+.cpc-chip.on{background:var(--cp-accent,#a92835);border-color:var(--cp-accent,#a92835);color:#fff}
+.cpc-lbl{font-size:12.5px;font-weight:800;margin:10px 2px 6px;color:#6c7380}
+.cpc-theme{font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:20px;border:1px solid rgba(128,128,128,.4);margin-inline-start:6px;white-space:nowrap}
+.cpc-user .cpc-chips{margin-top:10px}
+.cpc-adm{font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:20px;background:#fef3c7;color:#92400e;white-space:nowrap}
+.cpc-bulk{display:flex;gap:8px;margin-top:10px}
+.cpc-bulk .btn{padding:6px 12px;font-size:12.5px}
+.cpc-email{direction:ltr;text-align:left;font-weight:800;font-size:13.5px;flex:1;min-width:0;word-break:break-all}
 </style>
 <script id="cpAppIconSwitcher">
 (function(){
@@ -5454,7 +5547,7 @@ html[data-cp-design="layl"] #visitsReportModal .modalhead>.actions>.btn:not(.dan
   say('');
   p.getIcon().then(function(r){if(r&&r.key)mark(r.key)}).catch(function(){});
  }
- function locked(k){return k!=='original'&&!(window.cpThemesUnlocked&&window.cpThemesUnlocked());}
+ function locked(k){return window.cpThemeLocked?window.cpThemeLocked(k):k!=='original';}
  function paintLocks(){var b=grid.querySelectorAll('.app-icon-item');for(var i=0;i<b.length;i++){var k=b[i].getAttribute('data-k'),L=locked(k),o=b[i].querySelector('.app-icon-lock');b[i].classList.toggle('is-locked',L);if(L&&!o){o=document.createElement('i');o.className='app-icon-lock';o.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" fill="currentColor" fill-opacity=".3"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';b[i].appendChild(o);}else if(!L&&o){o.remove();}}}
  var pend=null,box=document.getElementById('appIconLock');
  if(!box){box=document.createElement('div');box.id='appIconLock';box.hidden=true;box.style.cssText='margin-top:10px;padding:12px;border-radius:12px;border:1px solid rgba(128,128,128,.35)';box.innerHTML='<div style="font-weight:800;margin-bottom:4px">الأيقونة دي مقفولة</div><div class="sub" style="margin-bottom:8px">اكتب الكود اللي أخدته عشان تفتح كل الأيقونات والثيمات على حسابك.</div><input id="appIconCode" type="text" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%;box-sizing:border-box;padding:12px;font-size:16px;border-radius:10px;border:1px solid currentColor;background:transparent;color:inherit"><div id="appIconCodeErr" role="alert" style="color:#d33;font-weight:700;min-height:18px;margin:6px 0"></div><div style="display:flex;gap:8px"><button type="button" class="btn primary" id="appIconUnlock">فتح</button><button type="button" class="btn" id="appIconLockCancel">إلغاء</button></div>';st.parentNode.insertBefore(box,st.nextSibling);}
@@ -5467,7 +5560,7 @@ html[data-cp-design="layl"] #visitsReportModal .modalhead>.actions>.btn:not(.dan
   var p=plugin();
   if(!p){say('التبديل يعمل داخل نسخة التطبيق (APK) الجديدة فقط. ثبّت أحدث APK.');return}
   say('جاري تغيير الأيقونة...');
-  p.setIcon({key:k}).then(function(){mark(k);say('تم تغيير الأيقونة. قد تتحدث على الشاشة الرئيسية خلال ثوانٍ.')}).catch(function(){say('تعذر تغيير الأيقونة.')});
+  p.setIcon({key:k}).then(function(){mark(k);try{if(window.cpApplyDesignFromIcon)window.cpApplyDesignFromIcon(k);}catch(_){}say('تم تغيير الأيقونة والثيم. قد تتحدث الأيقونة على الشاشة الرئيسية خلال ثوانٍ.')}).catch(function(){say('تعذر تغيير الأيقونة.')});
  }
  var h='';
  for(var i=0;i<ICONS.length;i++){h+='<button type="button" class="app-icon-item" data-k="'+ICONS[i].k+'"><img alt="" src="'+ICONS[i].s+'"><span>'+ICONS[i].n+'</span></button>'}
@@ -5478,6 +5571,15 @@ html[data-cp-design="layl"] #visitsReportModal .modalhead>.actions>.btn:not(.dan
  var modal=document.getElementById('settingsModal');
  refresh();
  if(modal&&window.MutationObserver){new MutationObserver(function(){if(!modal.classList.contains('hidden')){paintLocks();refresh()}}).observe(modal,{attributes:true,attributeFilter:['class']})}
+ /* Keep icon and theme matched. Theme chosen in the gallery sets the same icon; at launch the theme follows the installed icon. */
+ window.addEventListener('cp-design-changed',function(ev){var id=ev&&ev.detail&&ev.detail.id,q=plugin();if(!id||!q||locked(id))return;q.setIcon({key:id}).then(function(){mark(id)}).catch(function(){});});
+ var synced=false,appEl=document.getElementById('app');
+ function launchSync(){
+  if(synced||!appEl||appEl.classList.contains('hidden'))return;synced=true;
+  setTimeout(function(){var q=plugin();if(!q||!q.getIcon)return;q.getIcon().then(function(r){if(r&&r.key&&window.cpApplyDesignFromIcon)window.cpApplyDesignFromIcon(r.key);}).catch(function(){});},2500);
+ }
+ if(appEl&&window.MutationObserver){new MutationObserver(launchSync).observe(appEl,{attributes:true,attributeFilter:['class']});}
+ launchSync();
 })();
 </script>
 <script>
@@ -5505,4 +5607,368 @@ try{db.auth.onAuthStateChange(function(ev,ses){
 });
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')setTimeout(function(){window.cpLockRefresh();},0);});}catch(_){}
 </script>
+<script id="cpAdminCodes">
+(function(){
+ var panel=document.getElementById('cpAdminCodesPanel'),openBtn=document.getElementById('cpAdminCodesOpen'),modal=document.getElementById('settingsModal');
+ if(!panel||!openBtn||typeof db==='undefined')return;
+ var T=[['atlas','أطلس'],['studio','استوديو'],['barq','برق'],['pulse','نبض'],['royal','رويال'],['nile','نيل'],['sahara','صحرا'],['layl','ليل']];
+ var TN={};T.forEach(function(t){TN[t[0]]=t[1]});
+ var checked=false,isAdm=false,mod=null,busy=false,tab='users',pick='',users=[];
+ function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ function fd(v){if(!v)return '';var d=new Date(v);if(isNaN(d))return '';var p=function(n){return String(n).padStart(2,'0')};return p(d.getDate())+' / '+p(d.getMonth()+1)+' / '+d.getFullYear()}
+ async function checkAdmin(){
+  if(checked)return;
+  try{var r=await db.rpc('clientpro_is_admin');isAdm=!r.error&&r.data===true;checked=true}catch(_){isAdm=false}
+  panel.classList.toggle('hidden',!isAdm);
+ }
+ if(modal&&window.MutationObserver){new MutationObserver(function(){if(!modal.classList.contains('hidden'))checkAdmin()}).observe(modal,{attributes:true,attributeFilter:['class']})}
+ try{db.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_OUT'){checked=false;isAdm=false;panel.classList.add('hidden');if(mod)mod.classList.add('hidden')}})}catch(_){}
+ function msg(t,ok){var m=document.getElementById('cpcMsg');if(!m)return;m.style.color=ok?'#047857':'';m.textContent=t||''}
+ function chips(sel,attr,extra){return T.map(function(t){return '<button type="button" class="cpc-chip'+(sel(t[0])?' on':'')+'" '+attr+'="'+t[0]+'"'+(extra||'')+'>'+t[1]+'</button>'}).join('')}
+ function build(){
+  if(mod)return;
+  mod=document.createElement('div');mod.className='modal hidden';mod.id='cpCodesModal';
+  mod.innerHTML='<div class="modalbox cpc-box" role="dialog" aria-modal="true"><div class="cpc-head"><h3>التحكم في الفتح</h3><button type="button" class="btn" id="cpcClose">إغلاق</button></div>'
+   +'<div class="cpc-tabs"><button type="button" data-tab="users" class="on">الحسابات</button><button type="button" data-tab="codes">الأكواد</button></div>'
+   +'<div class="cpc-msg" id="cpcMsg" role="alert"></div>'
+   +'<div id="cpcUsersView"><div class="cpc-list" id="cpcUsers"></div></div>'
+   +'<div id="cpcCodesView" style="display:none">'
+   +'<div class="cpc-lbl">الثيم (والأيقونة بتاعته)</div><div class="cpc-chips" id="cpcPick"></div>'
+   +'<div class="cpc-lbl">اسم الشخص</div><div class="cpc-new"><input id="cpcLabel" type="text" maxlength="60" placeholder="اسم الشخص" autocomplete="off"><button type="button" class="btn primary" id="cpcCreate">إنشاء كود</button></div>'
+   +'<div class="cpc-fresh" id="cpcFresh"><div class="sub" id="cpcFreshFor"></div><div class="cpc-big" id="cpcFreshCode"></div><div class="cpc-row"><button type="button" class="btn primary" id="cpcCopy">نسخ الكود</button><button type="button" class="btn" id="cpcShare">مشاركة</button></div></div>'
+   +'<div class="cpc-list" id="cpcList" style="margin-top:14px"></div></div></div>';
+  document.body.appendChild(mod);
+  mod.addEventListener('click',function(e){if(e.target===mod)mod.classList.add('hidden')});
+  document.getElementById('cpcClose').onclick=function(){mod.classList.add('hidden')};
+  mod.querySelectorAll('.cpc-tabs button').forEach(function(b){b.onclick=function(){setTab(b.getAttribute('data-tab'))}});
+  document.getElementById('cpcPick').addEventListener('click',function(e){var b=e.target.closest('button[data-k]');if(!b)return;pick=b.getAttribute('data-k');paintPick()});
+  document.getElementById('cpcCreate').onclick=create;
+  document.getElementById('cpcLabel').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();create()}});
+  document.getElementById('cpcCopy').onclick=function(){copy(document.getElementById('cpcFreshCode').textContent,'اتنسخ الكود')};
+  document.getElementById('cpcShare').onclick=function(){var c=document.getElementById('cpcFreshCode').textContent,l=document.getElementById('cpcFreshFor').getAttribute('data-l')||'';var t='كود فتح '+l+' في CLIENT PRO: '+c;if(navigator.share){navigator.share({text:t}).catch(function(){})}else{copy(t,'اتنسخت الرسالة')}};
+  document.getElementById('cpcList').addEventListener('click',function(e){
+   var b=e.target.closest('button[data-a]');if(b){var a=b.getAttribute('data-a'),id=b.getAttribute('data-id');
+    if(a==='ask'){b.closest('.cpc-act').innerHTML='<button type="button" class="btn primary" data-a="go" data-id="'+esc(id)+'">تأكيد الإلغاء</button><button type="button" class="btn" data-a="no">رجوع</button>';return}
+    if(a==='no'){loadCodes();return}
+    if(a==='go')revoke(id);return}
+   var c=e.target.closest('.cpc-code');if(c)copy(c.textContent,'اتنسخ الكود');
+  });
+  document.getElementById('cpcUsers').addEventListener('click',function(e){
+   var b=e.target.closest('button[data-u]');if(!b)return;
+   setItem(b.getAttribute('data-u'),b.getAttribute('data-k'),b.getAttribute('data-on')==='1');
+  });
+ }
+ function setTab(t){tab=t;mod.querySelectorAll('.cpc-tabs button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-tab')===t)});
+  document.getElementById('cpcUsersView').style.display=t==='users'?'':'none';document.getElementById('cpcCodesView').style.display=t==='codes'?'':'none';msg('');
+  if(t==='users')loadUsers();else{paintPick();loadCodes()}}
+ function paintPick(){document.getElementById('cpcPick').innerHTML=chips(function(k){return k===pick},'data-k')}
+ function copy(t,ok){
+  function done(){msg(ok,true);setTimeout(function(){var m=document.getElementById('cpcMsg');if(m&&m.textContent===ok)m.textContent=''},1800)}
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,function(){msg('انسخ الكود بإيدك')});return}}catch(_){}
+  try{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();done()}catch(_){msg('انسخ الكود بإيدك')}
+ }
+ /* ---- accounts ---- */
+ function userOn(u,k){return u.items.indexOf('all')>-1||u.items.indexOf(k)>-1}
+ function paintUsers(){
+  var box=document.getElementById('cpcUsers');
+  var list=users.filter(function(u){return !u.is_admin});
+  if(!list.length){box.innerHTML='<div class="cpc-empty">مفيش حسابات تانية.</div>';return}
+  box.innerHTML=list.map(function(u){
+   var n=T.filter(function(t){return userOn(u,t[0])}).length;
+   var head='<div class="cpc-top"><span class="cpc-email">'+esc(u.email||'(بدون إيميل)')+'</span>'+(u.is_admin?'<span class="cpc-adm">أدمن</span>':'<span class="cpc-pill '+(n?'red':'rev')+'">'+n+' / '+T.length+'</span>')+'</div>';
+   if(u.is_admin)return '<div class="cpc-card cpc-user">'+head+'<div class="cpc-meta">الأدمن مفتوحله كل حاجة دايمًا.</div></div>';
+   var ch=T.map(function(t){var on=userOn(u,t[0]);return '<button type="button" class="cpc-chip'+(on?' on':'')+'" data-u="'+esc(u.user_id)+'" data-k="'+t[0]+'" data-on="'+(on?'0':'1')+'" aria-pressed="'+on+'">'+t[1]+'</button>'}).join('');
+   return '<div class="cpc-card cpc-user">'+head+'<div class="cpc-meta">دوس على ثيم يتفتح أو يتقفل لـ الحساب ده (الأيقونة معاه).</div><div class="cpc-chips">'+ch+'</div><div class="cpc-bulk"><button type="button" class="btn" data-u="'+esc(u.user_id)+'" data-k="*" data-on="1">فتح الكل</button><button type="button" class="btn" data-u="'+esc(u.user_id)+'" data-k="*" data-on="0">قفل الكل</button></div></div>';
+  }).join('');
+ }
+ async function loadUsers(){
+  var box=document.getElementById('cpcUsers');
+  try{var r=await db.rpc('clientpro_admin_list_users');if(r.error)throw r.error;users=(r.data||[]).map(function(x){x.items=Array.isArray(x.items)?x.items:[];return x});paintUsers()}
+  catch(_){box.innerHTML='<div class="cpc-empty">تعذر تحميل الحسابات. اتأكد من النت وإنك شغلت ملف SQL رقم 10.</div>'}
+ }
+ async function setItem(uid,k,on){
+  if(busy)return;busy=true;msg('');
+  try{var r=await db.rpc('clientpro_admin_set_item',{p_user:uid,p_item:k,p_on:on});if(r.error||r.data!==true)throw 0;msg(on?'اتفتح':'اتقفل',true)}catch(_){msg('تعذر التعديل. حاول تاني.')}
+  busy=false;await loadUsers();
+ }
+ /* ---- codes ---- */
+ async function loadCodes(){
+  var box=document.getElementById('cpcList');
+  try{
+   var r=await db.rpc('clientpro_admin_list_codes');if(r.error)throw r.error;
+   var rows=r.data||[];
+   if(!rows.length){box.innerHTML='<div class="cpc-empty">لسه مفيش أكواد. اختار ثيم واكتب اسم شخص واضغط إنشاء كود.</div>';return}
+   box.innerHTML=rows.map(function(x){
+    var st=x.revoked?'rev':(x.redeemed_at?'red':'act'),tx=x.revoked?'ملغي':(x.redeemed_at?'مستخدم':'فعّال');
+    var meta='أُنشئ '+esc(fd(x.created_at));
+    if(x.redeemed_at)meta='اتفتح '+esc(fd(x.redeemed_at))+(x.redeemed_email?' · '+esc(x.redeemed_email):'')+'<br>'+meta;
+    var code=(!x.revoked&&!x.redeemed_at)?'<div class="cpc-code">'+esc(x.code)+'</div>':'';
+    var act=x.revoked?'':'<div class="cpc-act"><button type="button" class="btn" data-a="ask" data-id="'+esc(x.id)+'">'+(x.redeemed_at?'إلغاء الكود وقفل صاحبه':'إلغاء الكود')+'</button></div>';
+    var th=x.theme_key?(TN[x.theme_key]||x.theme_key):'كل الثيمات';
+    return '<div class="cpc-card"><div class="cpc-top"><span class="cpc-name">'+esc(x.label||'بدون اسم')+'<span class="cpc-theme">'+esc(th)+'</span></span><span class="cpc-pill '+st+'">'+tx+'</span></div><div class="cpc-meta">'+meta+'</div>'+code+act+'</div>';
+   }).join('');
+  }catch(_){box.innerHTML='<div class="cpc-empty">تعذر تحميل الأكواد. اتأكد من النت وإنك شغلت ملف SQL رقم 10.</div>'}
+ }
+ async function create(){
+  if(busy)return;var inp=document.getElementById('cpcLabel'),l=(inp.value||'').trim();
+  if(!pick){msg('اختار الثيم الأول');return}
+  if(!l){msg('اكتب اسم الشخص الأول');return}
+  busy=true;msg('');
+  try{
+   var r=await db.rpc('clientpro_admin_create_code',{p_label:l,p_item:pick});
+   if(r.error||!r.data)throw r.error||0;
+   var f=document.getElementById('cpcFresh');document.getElementById('cpcFreshCode').textContent=r.data;
+   var fl=document.getElementById('cpcFreshFor');fl.textContent='كود '+l+' لثيم '+(TN[pick]||pick)+' (بيشتغل مرة واحدة)';fl.setAttribute('data-l',l+' ('+(TN[pick]||pick)+')');f.classList.add('on');
+   inp.value='';await loadCodes();
+  }catch(_){msg('تعذر إنشاء الكود. حاول تاني.')}
+  busy=false;
+ }
+ async function revoke(id){
+  if(busy)return;busy=true;
+  try{var r=await db.rpc('clientpro_admin_revoke_code',{p_id:Number(id)});if(r.error||r.data!==true)throw 0;msg('')}catch(_){msg('تعذر إلغاء الكود. حاول تاني.')}
+  busy=false;await loadCodes();
+ }
+ openBtn.onclick=function(){build();var f=document.getElementById('cpcFresh');if(f)f.classList.remove('on');mod.classList.remove('hidden');setTab('users')};
+})();
+</script>
+<script id="cpOfflineMode">
+/* v4.8 offline-safe saving. Work is stored on the phone (IndexedDB) first when there is no usable network,
+   then uploaded automatically for the SAME signed-in account. Nothing is read from or shown out of the server while offline. */
+(function(){
+ if(window.cpOffline)return;
+ var DBN='clientpro_offline_v1',ST='queue',LAST_UID_KEY='clientpro_last_uid';
+ var capture=false,flushing=false,count=0,timer=null,modal=null;
+ function $(i){return document.getElementById(i)}
+ function T(m){try{toast(m)}catch(_){}}
+ function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ /* ---------- storage ---------- */
+ var dbp=null;
+ function open(){
+  if(dbp)return dbp;
+  dbp=new Promise(function(res,rej){
+   if(!window.indexedDB){rej(new Error('no indexeddb'));return}
+   var r=indexedDB.open(DBN,1);
+   r.onupgradeneeded=function(){r.result.createObjectStore(ST,{keyPath:'opId'})};
+   r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)};
+  });
+  dbp.catch(function(){dbp=null});
+  return dbp;
+ }
+ function run(mode,fn){return open().then(function(d){return new Promise(function(res,rej){var t=d.transaction(ST,mode),s=t.objectStore(ST),q=fn(s);t.oncomplete=function(){res(q&&q.result)};t.onerror=function(){rej(t.error)};t.onabort=function(){rej(t.error)}})})}
+ function put(e){return run('readwrite',function(s){return s.put(e)})}
+ function del(id){return run('readwrite',function(s){return s.delete(id)})}
+ function all(){return run('readonly',function(s){return s.getAll()}).then(function(r){return (r||[]).sort(function(a,b){return a.createdAt-b.createdAt})})}
+ /* ---------- helpers ---------- */
+ function isNet(err){
+  try{if(typeof isNetworkError==='function'&&isNetworkError(err))return true}catch(_){}
+  var raw=((err&&err.message)||'')+' '+((err&&err.name)||'')+' '+((err&&err.code)||'');
+  return /fetch|network|abort|load failed|timed? ?out|offline|StorageUnknown/i.test(raw);
+ }
+ async function curUid(){
+  try{var s=await db.auth.getSession();var u=s&&s.data&&s.data.session&&s.data.session.user&&s.data.session.user.id;if(u)return u}catch(_){}
+  try{return localStorage.getItem(LAST_UID_KEY)||''}catch(_){return ''}
+ }
+ function wantQueue(){return capture||navigator.onLine===false}
+ function persist(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(_){}}
+ async function photoBlob(file){
+  if(!file)return null;
+  try{var f=await compressPhotoForUpload(file,1920,0.85);return f}catch(_){return file}
+ }
+ /* ---------- capture (build + store) ---------- */
+ async function captureCustomer(ctx){
+  try{
+   var id=ctx.id,old=ctx.old||null,parts=ctx.parts||[];
+   var file=(typeof selectedPhotoFile!=='undefined')?selectedPhotoFile:null;
+   var curPath=(typeof currentPhotoPath!=='undefined')?currentPhotoPath:'';
+   var photoPath=old&&old.device_photo||null;
+   if(!file&&!curPath)photoPath=null;
+   var blob=await photoBlob(file);
+   var rem=$('reminderAt').value?new Date($('reminderAt').value).toISOString():null;
+   var initDate=getDMYValue('initDay','initMonth','initYear');
+   var payload={id:id,name:formValue('name'),phone:formValue('phone')||null,address:formValue('address')||null,device_type:formValue('device')||null,
+    device_photo:file?null:photoPath,problem_description:formValue('problem')||null,notes:formValue('notes')||null,
+    rating:formValue('rating')?Number(formValue('rating')):null,reminder_at:rem};
+   var e={opId:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),type:old?'customer_update':'customer_create',uid:await curUid(),createdAt:Date.now(),
+    name:payload.name,payload:payload,parts:parts,initDate:initDate||null,photo:blob,state:'pending',attempts:0};
+   if(!old)e.visit={visit_date:initDate||localDate(),problem_description:payload.problem_description,notes:payload.notes};
+   await put(e);afterQueue();
+   T('اتحفظ على الموبايل وهيترفع لوحده لما النت يرجع');
+   return true;
+  }catch(err){console.warn('offline capture failed',err);T('تعذر الحفظ على الموبايل. اكتب بياناتك في مكان تاني لحد ما النت يرجع');return false}
+ }
+ async function captureVisit(ctx){
+  try{
+   var cid=ctx.customerId,c=(typeof customers!=='undefined'&&customers.find(function(x){return x.id===cid}))||{};
+   var e={opId:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),type:'visit_add',uid:await curUid(),createdAt:Date.now(),name:c.name||'',
+    customerId:cid,visit:{visit_date:ctx.vDate,problem_description:ctx.problem,notes:ctx.notes,reminder_at:ctx.reminder,status:ctx.status},parts:ctx.parts||[],state:'pending',attempts:0};
+   await put(e);afterQueue();
+   T('الزيارة اتحفظت على الموبايل وهتترفع لوحدها لما النت يرجع');
+   return true;
+  }catch(err){console.warn('offline visit capture failed',err);return false}
+ }
+ function afterQueue(){persist();refresh();schedule(1500)}
+ /* ---------- upload ---------- */
+ async function logAct(id,a,d){try{await logActivity(id,a,d)}catch(_){}}
+ async function playOne(e){
+  if(e.type==='visit_add'){
+   if(!e.visitId){
+    var ex=await db.from('visits').select('*').eq('customer_id',e.customerId).eq('visit_date',e.visit.visit_date);
+    if(ex.error)throw ex.error;
+    var hit=(ex.data||[]).find(function(v){return (v.problem_description||null)===(e.visit.problem_description||null)&&(v.notes||null)===(e.visit.notes||null)&&(!v.created_at||new Date(v.created_at).getTime()>=e.createdAt-120000)});
+    if(hit){e.visitId=hit.id;e.partsDone=true;e.remDone=true;await put(e)}
+   }
+   if(!e.visitId){
+    var v=e.visit,row={customer_id:e.customerId,visit_date:v.visit_date,problem_description:v.problem_description,notes:v.notes,reminder_at:v.reminder_at,status:v.status};
+    var r=await db.from('visits').insert(row).select().single();
+    if(r.error&&String(r.error.message||'').toLowerCase().indexOf('status')>-1){delete row.status;r=await db.from('visits').insert(row).select().single()}
+    if(r.error)throw r.error;
+    e.visitId=r.data.id;await put(e);
+    try{localStorage.setItem('clientpro_visit_status_'+e.visitId,v.status)}catch(_){}
+   }
+   if(e.visit.reminder_at&&!e.remDone){var u=await db.from('customers').update({reminder_at:e.visit.reminder_at}).eq('id',e.customerId);if(u.error)throw u.error;e.remDone=true;await put(e)}
+   if(e.parts.length&&!e.partsDone){var p=await db.from('spare_parts').insert(e.parts.map(function(x){return Object.assign({},x,{visit_id:e.visitId})}));if(p.error)throw p.error;e.partsDone=true;await put(e)}
+   await logAct(e.customerId,'visited','تسجيل زيارة وقطع غيار');
+   return;
+  }
+  if(e.photo&&!e.photoPath){
+   var path=e.payload.id+'/'+(crypto.randomUUID?crypto.randomUUID():String(Date.now()))+'.jpg';
+   var up=await db.storage.from('customer-photos').upload(path,e.photo,{upsert:false,contentType:'image/jpeg'});
+   if(up.error)throw up.error;
+   e.photoPath=path;e.payload.device_photo=path;await put(e);
+  }
+  if(e.type==='customer_create'){
+   var q=await db.from('customers').select('id').eq('id',e.payload.id).maybeSingle();
+   if(q.error)throw q.error;
+   if(!q.data){
+    var c=await db.rpc('clientpro_create_customer_visit',{p_customer:e.payload,p_parts:e.parts,p_visit:e.visit});
+    if(c.error)throw c.error;
+    await logAct(e.payload.id,'created','إضافة عميل مع الزيارة وقطع الغيار');
+   }
+   return;
+  }
+  /* customer_update */
+  if(!e.updDone){var up2=await db.from('customers').update(e.payload).eq('id',e.payload.id).select().single();if(up2.error)throw up2.error;e.updDone=true;await put(e)}
+  if((e.initDate||e.parts.length)&&!e.visitDone){
+   var vi=await db.from('visits').insert({customer_id:e.payload.id,visit_date:e.initDate||localDate(),problem_description:e.payload.problem_description,notes:e.payload.notes}).select().single();
+   if(vi.error)throw vi.error;
+   if(e.parts.length){var pp=await db.from('spare_parts').insert(e.parts.map(function(x){return Object.assign({},x,{visit_id:vi.data.id})}));if(pp.error){await db.from('visits').delete().eq('id',vi.data.id);throw pp.error}}
+   e.visitDone=true;await put(e);
+   await logAct(e.payload.id,'visited','تسجيل زيارة وقطع غيار');
+  }
+  await logAct(e.payload.id,'updated','تعديل بيانات العميل');
+ }
+ async function canUpload(){
+  if(navigator.onLine===false)return null;
+  var g=$('cpOfflineGuard');if(g&&!g.classList.contains('hidden')&&!capture)return null;
+  try{var s=await db.auth.getSession();var u=s&&s.data&&s.data.session&&s.data.session.user&&s.data.session.user.id;return u||null}catch(_){return null}
+ }
+ async function flush(force){
+  if(flushing)return;flushing=true;var ok=0,fail=0;
+  try{
+   var uid=await canUpload();
+   var list=uid?await all():[];
+   for(var i=0;i<list.length;i++){
+    var e=list[i];
+    if(e.uid&&e.uid!==uid)continue;
+    if(e.state==='failed'&&!force)continue;
+    try{
+     await playOne(e);await del(e.opId);ok++;
+    }catch(err){
+     if(isNet(err))break;
+     e.state='failed';e.error=String((err&&err.message)||err||'').slice(0,200);e.attempts=(e.attempts||0)+1;try{await put(e)}catch(_){}fail++;
+    }
+   }
+  }catch(err){console.warn('offline flush',err)}
+  finally{flushing=false}
+  if(ok){T('اترفع '+ok+' شغل كان محفوظ على الموبايل');try{if(typeof loadCustomers==='function'&&$('app')&&!$('app').classList.contains('hidden'))await loadCustomers()}catch(_){}}
+  if(fail)T('فيه '+fail+' شغل مرفعش. افتح التفاصيل من الشريط تحت');
+  await refresh();
+  if(count)schedule(fail?60000:20000);
+ }
+ function schedule(ms){clearTimeout(timer);timer=setTimeout(function(){flush(false)},ms||0)}
+ /* ---------- banner + list ---------- */
+ var KIND={customer_create:'عميل جديد',customer_update:'تعديل عميل',visit_add:'زيارة'};
+ function fdt(ts){var d=new Date(ts),p=function(n){return String(n).padStart(2,'0')};return p(d.getDate())+' / '+p(d.getMonth()+1)+' / '+d.getFullYear()+'  '+p(d.getHours())+':'+p(d.getMinutes())}
+ async function refresh(){
+  var list=[];try{list=await all()}catch(_){}
+  count=list.length;
+  var b=$('cpOfflineBanner');
+  if(b){b.classList.toggle('on',count>0);var f=list.filter(function(x){return x.state==='failed'}).length;
+   b.querySelector('.cpo-txt').textContent=count?('فيه '+count+' شغل على الموبايل لسه ما اترفعش'+(f?' ('+f+' محتاج مراجعة)':'')):''}
+  if(modal&&!modal.classList.contains('hidden'))paintList(list);
+ }
+ function paintList(list){
+  var box=$('cpoList');
+  if(!list.length){box.innerHTML='<div class="cpo-empty">كل الشغل اترفع. مفيش حاجة معلقة.</div>';return}
+  box.innerHTML=list.map(function(e){
+   var st=e.state==='failed'?'<span class="cpo-pill bad">محتاج مراجعة</span>':'<span class="cpo-pill">في انتظار الرفع</span>';
+   var er=e.state==='failed'&&e.error?'<div class="cpo-meta">'+esc(e.error)+'</div>':'';
+   return '<div class="cpo-card"><div class="cpo-top"><b>'+esc(e.name||'بدون اسم')+'</b>'+st+'</div><div class="cpo-meta">'+esc(KIND[e.type]||'')+(e.photo?' · فيه صورة':'')+(e.parts&&e.parts.length?' · '+e.parts.length+' قطعة':'')+' · '+esc(fdt(e.createdAt))+'</div>'+er
+    +(e.state==='failed'?'<div class="cpo-act"><button type="button" class="btn" data-a="ask" data-id="'+esc(e.opId)+'">مسح من الموبايل</button></div>':'')+'</div>';
+  }).join('');
+ }
+ function buildUi(){
+  if($('cpOfflineBanner'))return;
+  var st=document.createElement('style');
+  st.textContent='#cpOfflineBanner{position:fixed;inset-inline:12px;bottom:12px;z-index:9998;display:none;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-radius:14px;background:#fff7e6;color:#7a4b00;border:1px solid #f2d18b;box-shadow:0 8px 24px #0002;font-size:13.5px;font-weight:800}#cpOfflineBanner.on{display:flex}html.dark #cpOfflineBanner{background:#33280f;color:#ffd98a;border-color:#6b5316}#cpOfflineBanner button{flex:none;border:0;border-radius:10px;padding:7px 12px;font:inherit;font-weight:800;background:var(--cp-accent,#a92835);color:#fff;cursor:pointer}'
+   +'.cpo-box{width:min(460px,100%);padding:18px 16px}.cpo-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.cpo-head h3{margin:0;font-size:17px;font-weight:800}.cpo-note{font-size:12.5px;line-height:1.8;color:#6c7380;margin:0 0 12px}html.dark .cpo-note{color:#aab0bb}'
+   +'.cpo-card{padding:12px 14px;border-radius:14px;border:1px solid rgba(128,128,128,.28);margin-bottom:10px}.cpo-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.cpo-meta{font-size:12.5px;color:#6c7380;margin-top:5px;overflow-wrap:anywhere}.cpo-pill{font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:20px;background:#fef3c7;color:#92400e;white-space:nowrap}.cpo-pill.bad{background:#fee2e2;color:#991b1b}.cpo-act{display:flex;gap:8px;margin-top:8px}.cpo-empty{text-align:center;padding:18px;color:#6c7380;font-size:13px}'
+   +'#cpCaptureBtn{margin-top:6px;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:800;background:var(--cp-accent,#a92835);color:#fff;cursor:pointer;display:none}html.cp-offline-active #cpCaptureBtn.can{display:inline-block}'
+   +'#cpCaptureStrip{display:none;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#fff7e6;color:#7a4b00;border:1px solid #f2d18b;font-size:13.5px;font-weight:800;line-height:1.7}html.cp-capture-only #cpCaptureStrip{display:block}html.dark #cpCaptureStrip{background:#33280f;color:#ffd98a;border-color:#6b5316}#cpCaptureStrip button{margin-top:8px;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:800;background:var(--cp-accent,#a92835);color:#fff;cursor:pointer}'
+   +'html.cp-capture-only #cpOfflineGuard.cp-offline-guard{display:none!important}html.cp-capture-only #loginScreen{display:none!important}html.cp-capture-only #app{display:block!important}html.cp-capture-only #app main.wrap>*:not(#editor):not(#cpCaptureStrip){display:none!important}html.cp-capture-only #userEmail,html.cp-capture-only #logoutBtn{display:none!important}';
+  document.head.appendChild(st);
+  var b=document.createElement('div');b.id='cpOfflineBanner';b.setAttribute('role','status');
+  b.innerHTML='<span class="cpo-txt"></span><button type="button" id="cpoOpen">التفاصيل</button>';
+  document.body.appendChild(b);
+  $('cpoOpen').onclick=openList;
+  /* guard button */
+  var card=document.querySelector('#cpOfflineGuard .cp-offline-card');
+  if(card){var cb=document.createElement('button');cb.type='button';cb.id='cpCaptureBtn';cb.textContent='سجّل عميل بدون نت';cb.onclick=enterCapture;card.appendChild(cb);
+   var hint=document.createElement('span');hint.style.cssText='font-size:13px;color:#6c7380';hint.textContent='الشغل هيتحفظ على موبايلك وهيترفع لوحده لما النت يرجع.';hint.id='cpCaptureHint';hint.hidden=true;card.appendChild(hint)}
+  /* capture strip */
+  var ed=$('editor');
+  if(ed&&ed.parentNode){var s=document.createElement('div');s.id='cpCaptureStrip';s.innerHTML='<div id="cpCaptureMsg">وضع بدون نت: اكتب بيانات العميل وصوّر واحفظ. الشغل بيتحفظ على الموبايل وبيترفع لوحده لما تدخل بحسابك والنت شغال.</div><button type="button" id="cpCaptureExit">خروج</button>';ed.parentNode.insertBefore(s,ed);$('cpCaptureExit').onclick=function(){location.reload()}}
+ }
+ function canCapture(){try{return !!localStorage.getItem(LAST_UID_KEY)}catch(_){return false}}
+ function syncCaptureBtn(){var cb=$('cpCaptureBtn');if(!cb)return;var ok=canCapture();cb.classList.toggle('can',ok);var h=$('cpCaptureHint');if(h)h.hidden=!ok}
+ function enterCapture(){
+  capture=true;persist();
+  document.documentElement.classList.add('cp-capture-only');
+  try{if(typeof resetForm==='function')resetForm();if($('formTitle'))$('formTitle').textContent='إضافة عميل جديد'}catch(_){}
+  try{['visitModal','dashModal','visitsReportModal','settingsModal','photoModal'].forEach(function(i){var el=$(i);if(el)el.classList.add('hidden')})}catch(_){}
+  window.scrollTo(0,0);
+ }
+ function netBack(){
+  if(!capture)return;var m=$('cpCaptureMsg');if(m)m.textContent='النت رجع. كمّل حفظ اللي في إيدك، وبعدين دوس "خروج" وسجّل دخول بنفس حسابك عشان الشغل يترفع.';
+  var x=$('cpCaptureExit');if(x)x.textContent='خروج وتسجيل دخول';
+ }
+ function openList(){
+  if(!modal){
+   modal=document.createElement('div');modal.className='modal hidden';modal.id='cpOfflineModal';
+   modal.innerHTML='<div class="modalbox cpo-box" role="dialog" aria-modal="true"><div class="cpo-head"><h3>شغل على الموبايل</h3><button type="button" class="btn" id="cpoClose">إغلاق</button></div><p class="cpo-note">ده شغل اتسجل من غير نت. بيترفع لوحده لما تكون داخل بنفس الحساب والنت شغال. ماتمسحش بيانات التطبيق وماتحذفوش قبل ما يترفع.</p><div id="cpoList"></div><div class="cpo-act" style="margin-top:6px"><button type="button" class="btn primary" id="cpoNow">ارفع دلوقتي</button></div></div>';
+   document.body.appendChild(modal);
+   modal.addEventListener('click',function(e){if(e.target===modal)modal.classList.add('hidden')});
+   $('cpoClose').onclick=function(){modal.classList.add('hidden')};
+   $('cpoNow').onclick=function(){flush(true)};
+   $('cpoList').addEventListener('click',async function(e){var b=e.target.closest('button[data-a]');if(!b)return;var a=b.getAttribute('data-a'),id=b.getAttribute('data-id');
+    if(a==='ask'){b.closest('.cpo-act').innerHTML='<button type="button" class="btn primary" data-a="go" data-id="'+esc(id)+'">تأكيد المسح</button><button type="button" class="btn" data-a="no">رجوع</button>';return}
+    if(a==='no'){refresh();return}
+    if(a==='go'){try{await del(id)}catch(_){}refresh()}});
+  }
+  modal.classList.remove('hidden');refresh();
+ }
+ /* ---------- wiring ---------- */
+ window.cpOffline={active:wantQueue,isNet:isNet,captureCustomer:captureCustomer,captureVisit:captureVisit,flush:flush,count:function(){return count},pending:function(){return all()},_capture:function(){return capture},_exit:function(){capture=false}};
+ function start(){
+  buildUi();syncCaptureBtn();refresh();persist();
+  window.addEventListener('online',function(){netBack();schedule(1500)});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')schedule(1500)});
+  try{db.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'||ev==='TOKEN_REFRESHED')schedule(2500)})}catch(_){}
+  new MutationObserver(syncCaptureBtn).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+  schedule(3000);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
+</script>
+
 </body></html>
