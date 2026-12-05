@@ -2255,7 +2255,7 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
  </button>
  <button type="button" class="stat" id="statSettings" onclick="openSettingsModal()">
   <div class="stat-top"><span>الإعدادات</span><span class="stat-icon">⚙️</span></div>
-  <strong id="settingsVersionBadge">v4.8.4</strong>
+  <strong id="settingsVersionBadge">v4.8.5</strong>
   <div class="stat-foot"><span id="settingsCardFootText">الإصدار، التحديثات، المظهر واللغة</span><span>←</span></div>
  </button>
 </section>
@@ -2406,12 +2406,12 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
     <h2 style="font-size:15px;margin:0">معلومات الإصدار والتحديثات</h2>
     <span id="updateAvailableBadge" class="update-pill-alert hidden">🔔 تحديث جديد متاح</span>
    </div>
-   <span class="badge" id="appVersionTag">الإصدار v4.8.4</span>
+   <span class="badge" id="appVersionTag">الإصدار v4.8.5</span>
   </div>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px">
    <div>
     <div id="updateStatusTitle" style="font-weight:800;font-size:14px">جاري التحقق من حالة التحديثات...</div>
-    <div id="updateStatusDesc" class="sub">النسخة المثبتة حالياً: v4.8.4 — عند توفر إصدار أحدث ستظهر ملاحظاته هنا.</div>
+    <div id="updateStatusDesc" class="sub">النسخة المثبتة حالياً: v4.8.5 — عند توفر إصدار أحدث ستظهر ملاحظاته هنا.</div>
     <div id="releaseNotesSettings" class="sub" style="display:none;margin-top:8px;white-space:pre-wrap"></div>
    </div>
    <div class="actions">
@@ -2421,7 +2421,7 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
    </div>
   </div>
   <div id="whatsNewBox" class="report-visits-box" style="margin-top:8px">
-   <div class="report-visits-head"><span>✨ ما الجديد في الإصدار</span><span class="badge" id="whatsNewVersionBadge">v4.8.4</span></div>
+   <div class="report-visits-head"><span>✨ ما الجديد في الإصدار</span><span class="badge" id="whatsNewVersionBadge">v4.8.5</span></div>
    <div class="report-visit-item">
     <div style="font-weight:800;font-size:13px">• قفل الثيمات والأيقونات بكود</div>
     <div class="sub">كل الثيمات والأيقونات عدا الأصلي مقفولة، وكود واحد يفتحهم معاً على الجهاز.</div>
@@ -2501,13 +2501,16 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
  </div>
 </div>
 
-<div id="cpOfflineGuard" class="cp-offline-guard hidden" role="alert" aria-live="assertive"><div class="cp-offline-card"><span class="cp-offline-icon" aria-hidden="true">⌁</span><strong>لا يوجد اتصال بالإنترنت</strong><span>حاول الاتصال بالإنترنت أو بقاعدة البيانات، ثم حاول مرة أخرى.</span></div></div>
+<div id="cpOfflineGuard" class="cp-offline-guard hidden" role="alert" aria-live="assertive"><div class="cp-offline-card"><span class="cp-offline-icon" aria-hidden="true">⌁</span><strong>لا يوجد اتصال بالإنترنت</strong><span>حاول الاتصال بالإنترنت أو بقاعدة البيانات، ثم حاول مرة أخرى.</span><button type="button" id="cpCaptureBtn">سجّل عميل بدون نت</button><span id="cpCaptureHint" hidden>الشغل هيتحفظ على موبايلك وهيترفع لوحده لما النت يرجع.</span></div></div>
 <style id="cp-offline-guard-style">
 .cp-offline-guard{position:fixed!important;inset:0!important;z-index:2147483000!important;display:grid!important;place-items:center!important;padding:22px!important;box-sizing:border-box!important;background:var(--cp-bg,var(--bg,#f5f6fa))!important;color:var(--cp-ink,var(--ink,#282b35))!important;font-family:var(--cp-font,"CP Cairo",Tahoma,Arial,sans-serif)!important;text-align:center!important}
 .cp-offline-guard.hidden{display:none!important}
 .cp-offline-card{display:flex!important;flex-direction:column!important;align-items:center!important;gap:12px!important;width:min(100%,380px)!important;padding:28px 22px!important;box-sizing:border-box!important;border:1px solid var(--cp-line,var(--line,#e3e5ec))!important;border-radius:22px!important;background:var(--cp-surface,var(--surface,#fff))!important;box-shadow:0 14px 40px rgba(20,30,50,.14)!important}
 .cp-offline-card strong{font-size:20px!important;line-height:1.5!important;color:var(--cp-accent,var(--red,#a92835))!important}
 .cp-offline-card span:last-child{font-size:15px!important;line-height:1.8!important;color:var(--cp-muted,var(--muted,#687080))!important}
+#cpCaptureBtn{margin-top:6px;border:0;border-radius:12px;padding:13px 16px;width:100%;font:inherit;font-size:16px;font-weight:800;background:var(--cp-accent,var(--red,#a92835));color:#fff;cursor:pointer;display:none}
+html.cp-offline-active #cpCaptureBtn{display:inline-block}
+#cpCaptureHint{font-size:13px!important;line-height:1.7!important;color:var(--cp-muted,var(--muted,#687080))!important}
 .cp-offline-icon{display:grid!important;place-items:center!important;width:52px!important;height:52px!important;border-radius:16px!important;background:var(--cp-soft,var(--line,#f3e8eb))!important;color:var(--cp-accent,var(--red,#a92835))!important;font-size:28px!important;font-weight:900!important}
 </style>
 <div id="toast" class="toast hidden"></div>
@@ -4286,7 +4289,7 @@ window.toggleThemeMode=function(){
 syncThemeUI(getPreferredTheme());
 
 /* ===== نظام التحديثات والإعدادات (v3.9) ===== */
-const APP_VERSION='v4.8.4';window.CP_APP_VERSION=APP_VERSION;
+const APP_VERSION='v4.8.5';window.CP_APP_VERSION=APP_VERSION;
 const BUILD_VERSION=APP_VERSION;
 const LANG_STORAGE_KEY='clientpro_lang_mode';
 let pendingRemoteVersion=null;
@@ -4492,10 +4495,8 @@ window.applyAppUpdate=async function(){
   toast('جاري تطبيق التحديث...');
 
   try{
-    if('caches' in window){
-      const keys=await caches.keys();
-      await Promise.all(keys.map(k=>caches.delete(k)));
-    }
+    // Do not wipe the app cache here: the new worker already holds a fresh copy and
+    // deletes the old one itself. Wiping left the app with no offline copy at all.
     if('serviceWorker' in navigator){
       const reg=await navigator.serviceWorker.getRegistration();
       const targetWorker=waitingSWWorker||(reg&&reg.waiting);
@@ -5732,7 +5733,7 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 })();
 </script>
 <script id="cpOfflineMode">
-/* v4.8.4 offline-safe saving. Work is stored on the phone (IndexedDB) first when there is no usable network,
+/* v4.8.5 offline-safe saving. Work is stored on the phone (IndexedDB) first when there is no usable network,
    then uploaded automatically for the SAME signed-in account. Nothing is read from or shown out of the server while offline. */
 (function(){
  if(window.cpOffline)return;
@@ -5832,16 +5833,52 @@ async function curUid(){
  function jwtExp(t){
   try{var p=String(t||'').split('.');if(p.length!==3)return 0;var s=p[1].replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var o=JSON.parse(atob(s));return Number(o.exp||0)}catch(_){return 0}
  }
- async function freshToken(seed){
+ async function freshToken(seed,force){
   var tok=seed||'';
   var exp=jwtExp(tok);
-  if(!tok||(exp&&exp*1000-Date.now()<180000)){
+  if(force||!tok||(exp&&exp*1000-Date.now()<180000)){
    try{var r=await withTimeout(db.auth.refreshSession(),15000,'auth');var t2=r&&r.data&&r.data.session&&r.data.session.access_token;if(t2)tok=t2}catch(_){}
    var t3=await accessToken();if(t3)tok=t3;
   }
   return tok;
  }
- function tokTag(t){try{return t?(t.slice(0,10)+'…('+t.length+')'):'لا يوجد'}catch(_){return '؟'}}
+ function probeTag(pr){
+  if(!pr)return '';
+  if(!pr.status)return '[الجلسة: تعذر فحصها]';
+  return '[الجلسة: '+pr.status+(pr.uid?(pr.match===false?' · حساب مختلف عن اللي اتسجل':' · نفس حساب التسجيل'):(pr.msg?' · '+pr.msg:''))+']';
+ }
+ async function tokenProbe(tok,stampedUid){
+  var out={status:0,uid:'',msg:'',match:null};
+  try{
+   var r=await withTimeout(fetch(SUPABASE_URL+'/auth/v1/user',{cache:'no-store',headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+tok}}),15000,'probe');
+   out.status=r.status;
+   var t='';try{t=await r.text()}catch(_){}
+   var o={};try{o=JSON.parse(t)}catch(_){}
+   out.uid=String((o&&o.id)||'');
+   out.msg=String((o&&(o.message||o.error_description||o.msg||o.error))||'').slice(0,60);
+   if(out.uid&&stampedUid)out.match=(out.uid===stampedUid);
+  }catch(_){out.msg='تعذر الفحص'}
+  return out;
+ }
+ async function uploadPhotoMain(path,blob){
+  try{
+   var up=await withTimeout(db.storage.from('customer-photos').upload(path,blob,{upsert:false,contentType:'image/jpeg'}),45000,'photo');
+   if(up&&up.error)return {error:String(up.error.message||up.error)};
+   return {path:path};
+  }catch(err){return {error:String((err&&err.message)||err||'رفع الصورة فشل')}}
+ }
+ function tokInfo(t){
+  try{
+   var p=String(t||'').split('.');
+   if(!t)return 'التوكن: مفقود';
+   if(p.length!==3)return 'التوكن: غير صالح';
+   var s=p[1].replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
+   var o=JSON.parse(atob(s));
+   var exp=Number(o.exp||0);
+   var left=exp?Math.round((exp*1000-Date.now())/60000):0;
+   return 'التوكن: role='+(o.role||'مفقود')+' · sub='+(o.sub?'موجود':'مفقود')+' · exp='+(exp?(left>=0?('باقي '+left+' دقيقة'):('منتهي من '+Math.abs(left)+' دقيقة')):'مفقود');
+  }catch(_){return 'التوكن: غير مقروء'}
+ }
  async function uploadPhotoRaw(tok,custId,blob){
   var path=custId+'/'+(crypto.randomUUID?crypto.randomUUID():String(Date.now()))+'.jpg';
   var url=SUPABASE_URL+'/storage/v1/object/customer-photos/'+path.split('/').map(encodeURIComponent).join('/');
@@ -5853,7 +5890,7 @@ async function curUid(){
   if(res.ok)return {path:path};
   if(res.status===409)return uploadPhotoRaw(tok,custId,blob);
   var m=txt;try{m=(JSON.parse(txt).message)||txt}catch(_){}
-  return {error:'HTTP '+res.status+' '+(String(m||'').slice(0,120)||'بدون رسالة')+' [token '+tokTag(tok)+']'};
+  return {error:'HTTP '+res.status+' '+(String(m||'').slice(0,120)||'بدون رسالة')+' ['+tokInfo(tok)+']'};
  }
  async function uploadPhotoLib(tok,custId,blob){
   var path=custId+'/'+(crypto.randomUUID?crypto.randomUUID():String(Date.now()))+'.jpg';
@@ -5886,14 +5923,17 @@ async function curUid(){
    return;
   }
   if(e.photo&&!e.photoPath){
-   var tok=await freshToken(asUid&&asUid.token);
+   var tok=await freshToken(asUid&&asUid.token,true);
    if(!tok)throw new Error('الصورة: مفيش جلسة دخول صالحة، سجّل دخول تاني');
    var texp=jwtExp(tok);
    if(texp&&texp*1000<=Date.now())throw new Error('الصورة: جلسة الدخول انتهت، سجّل دخول تاني');
-   var up=await uploadPhotoRaw(tok,e.payload.id,e.photo);
+   var ppath=e.payload.id+'/'+(crypto.randomUUID?crypto.randomUUID():String(Date.now()))+'.jpg';
+   var pr=await tokenProbe(tok,e.uid);
+   if(pr.status===401||pr.status===403)throw new Error('الصورة: السيرفر مش قابل جلسة الدخول ('+pr.status+(pr.msg?(' · '+pr.msg):'')+'). اعمل تسجيل خروج وادخل تاني مرة واحدة وبعدين ارفع دلوقتي');
+   var up=await uploadPhotoMain(ppath,e.photo);
    if(up.error){
-    var up2=await uploadPhotoLib(tok,e.payload.id,e.photo);
-    if(up2.error)throw new Error(stepErr('الصورة',up.error+' / '+up2.error));
+    var up2=await uploadPhotoRaw(tok,e.payload.id,e.photo);
+    if(up2.error)throw new Error(stepErr('الصورة',up.error+' / '+up2.error+' '+probeTag(pr)));
     up=up2;
    }
    e.photoPath=up.path;e.payload.device_photo=up.path;await put(e);
@@ -5963,6 +6003,7 @@ async function curUid(){
   var t=String(m||''),pre='';
   var m2=t.match(/^(الصورة|الحفظ|التعديل|الزيارة):\s*/);
   if(m2){pre=m2[0];t=t.slice(m2[0].length)}
+  if(pre&&pre.indexOf('الصورة')===0&&/row-level security|permission denied|policy/i.test(t))return pre+'السيرفر رفض صورة الشغل بجلسة الحساب. اعمل تسجيل خروج وادخل تاني مرة واحدة وبعدين ارفع دلوقتي';
   if(/row-level security|permission denied|policy/i.test(t))return pre+'السيرفر رفض الحفظ (صلاحيات الحساب)';
   if(/duplicate key|already exists/i.test(t))return pre+'مسجل على السيرفر بالفعل';
   if(/too large|maximum|payload/i.test(t))return pre+'حجم الصورة كبير على السيرفر';
@@ -6016,7 +6057,7 @@ async function curUid(){
   st.textContent='#cpOfflineBanner{position:fixed;inset-inline:12px;bottom:12px;z-index:9998;display:none;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-radius:14px;background:#fff7e6;color:#7a4b00;border:1px solid #f2d18b;box-shadow:0 8px 24px #0002;font-size:13.5px;font-weight:800}#cpOfflineBanner.on{display:flex}html.dark #cpOfflineBanner{background:#33280f;color:#ffd98a;border-color:#6b5316}#cpOfflineBanner button{flex:none;border:0;border-radius:10px;padding:7px 12px;font:inherit;font-weight:800;background:var(--cp-accent,#a92835);color:#fff;cursor:pointer}'
    +'.cpo-box{width:min(460px,100%);padding:18px 16px}.cpo-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}.cpo-head h3{margin:0;font-size:17px;font-weight:800}.cpo-note{font-size:12.5px;line-height:1.8;color:#6c7380;margin:0 0 12px}html.dark .cpo-note{color:#aab0bb}'
    +'.cpo-card{padding:12px 14px;border-radius:14px;border:1px solid rgba(128,128,128,.28);margin-bottom:10px}.cpo-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.cpo-meta{font-size:12.5px;color:#6c7380;margin-top:5px;overflow-wrap:anywhere}.cpo-pill{font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:20px;background:#fef3c7;color:#92400e;white-space:nowrap}.cpo-pill.bad{background:#fee2e2;color:#991b1b}.cpo-act{display:flex;gap:8px;margin-top:8px}.cpo-empty{text-align:center;padding:18px;color:#6c7380;font-size:13px}'
-   +'#cpCaptureBtn{margin-top:6px;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:800;background:var(--cp-accent,#a92835);color:#fff;cursor:pointer;display:none}html.cp-offline-active #cpCaptureBtn.can{display:inline-block}'
+   +'#cpCaptureBtn{margin-top:6px;border:0;border-radius:12px;padding:13px 16px;width:100%;font:inherit;font-size:16px;font-weight:800;background:var(--cp-accent,#a92835);color:#fff;cursor:pointer;display:none}html.cp-offline-active #cpCaptureBtn.can{display:block}'
    +'#cpCaptureStrip{display:none;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#fff7e6;color:#7a4b00;border:1px solid #f2d18b;font-size:13.5px;font-weight:800;line-height:1.7}html.cp-capture-only #cpCaptureStrip{display:block}html.dark #cpCaptureStrip{background:#33280f;color:#ffd98a;border-color:#6b5316}#cpCaptureStrip button{margin-top:8px;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:800;background:var(--cp-accent,#a92835);color:#fff;cursor:pointer}'
    +'html.cp-capture-only #cpOfflineGuard.cp-offline-guard{display:none!important}html.cp-capture-only #loginScreen{display:none!important}html.cp-capture-only #app{display:block!important}html.cp-capture-only #app main.wrap>*:not(#editor):not(#cpCaptureStrip){display:none!important}html.cp-capture-only #userEmail,html.cp-capture-only #logoutBtn{display:none!important}';
   st.textContent+='#cpOfflineBanner{transition:transform .12s ease;touch-action:pan-y}'
@@ -6034,10 +6075,12 @@ async function curUid(){
   b.addEventListener('pointermove',barMove);
   b.addEventListener('pointerup',barUp);
   b.addEventListener('pointercancel',barUp);
-  /* guard button */
+  /* guard button (already in the markup so it shows before this module runs) */
   var card=document.querySelector('#cpOfflineGuard .cp-offline-card');
-  if(card){var cb=document.createElement('button');cb.type='button';cb.id='cpCaptureBtn';cb.textContent='سجّل عميل بدون نت';cb.onclick=enterCapture;card.appendChild(cb);
-   var hint=document.createElement('span');hint.style.cssText='font-size:13px;color:#6c7380';hint.textContent='الشغل هيتحفظ على موبايلك وهيترفع لوحده لما النت يرجع.';hint.id='cpCaptureHint';hint.hidden=true;card.appendChild(hint)}
+  var cb=card?card.querySelector('#cpCaptureBtn'):null;
+  if(card&&!cb){cb=document.createElement('button');cb.type='button';cb.id='cpCaptureBtn';cb.textContent='سجّل عميل بدون نت';card.appendChild(cb)}
+  if(cb)cb.onclick=enterCapture;
+  if(card&&!card.querySelector('#cpCaptureHint')){var hint=document.createElement('span');hint.style.cssText='font-size:13px;color:#6c7380';hint.textContent='الشغل هيتحفظ على موبايلك وهيترفع لوحده لما النت يرجع.';hint.id='cpCaptureHint';hint.hidden=true;card.appendChild(hint)}
   /* capture strip */
   var ed=$('editor');
   if(ed&&ed.parentNode){var s=document.createElement('div');s.id='cpCaptureStrip';s.innerHTML='<div id="cpCaptureMsg">وضع بدون نت: اكتب بيانات العميل وصوّر واحفظ. الشغل بيتحفظ على الموبايل وبيترفع لوحده لما تدخل بحسابك والنت شغال.</div><button type="button" id="cpCaptureExit">خروج</button>';ed.parentNode.insertBefore(s,ed);$('cpCaptureExit').onclick=function(){location.reload()}}

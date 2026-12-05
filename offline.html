@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#a92835">
+<title>CLIENT PRO — لا يوجد اتصال بالإنترنت</title>
+<style>
+  :root{--red:#a92835;--ink:#1f2937;--muted:#475569;--bg:#f5f6f8}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);font-family:"Segoe UI",Tahoma,system-ui,-apple-system,"Noto Kufi Arabic",sans-serif;color:var(--ink);
+       display:flex;align-items:center;justify-content:center;padding:18px}
+  .card{background:#fff;border-radius:22px;padding:30px 22px 24px;width:100%;max-width:340px;text-align:center;
+        box-shadow:0 10px 30px rgba(15,23,42,.08);border:1px solid #eef1f5}
+  .icon{width:64px;height:64px;border-radius:16px;background:#fbe9eb;display:flex;align-items:center;justify-content:center;margin:0 auto 18px}
+  .icon svg{width:30px;height:30px;stroke:var(--red);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  h1{font-size:20px;color:var(--red);margin:0 0 10px;font-weight:800}
+  p.lead{font-size:15px;line-height:1.7;color:var(--muted);margin:0 0 20px}
+  button{width:100%;border:0;border-radius:14px;background:var(--red);color:#fff;font-size:17px;font-weight:800;
+         padding:15px 12px;font-family:inherit;cursor:pointer}
+  button:active{transform:translateY(1px)}
+  .foot{font-size:13px;line-height:1.8;color:#64748b;margin:16px 0 0}
+  .note{font-size:13px;color:var(--red);font-weight:700;margin:12px 0 0;min-height:18px}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;
+        animation:sp .8s linear infinite;vertical-align:-2px;margin-inline-end:8px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M2 8.8a15 15 0 0 1 20 0"></path>
+        <path d="M5.5 12.6a10 10 0 0 1 13 0"></path>
+        <path d="M9 16.4a5 5 0 0 1 6 0"></path>
+        <path d="M12 20h.01"></path>
+        <path d="M3 3l18 18"></path>
+      </svg>
+    </div>
+    <h1>لا يوجد اتصال بالإنترنت</h1>
+    <p class="lead">حاول الاتصال بالإنترنت أو بقاعدة البيانات، ثم حاول مرة أخرى.</p>
+    <button id="go" type="button">سجّل عميل بدون نت</button>
+    <p class="note" id="note"></p>
+    <p class="foot">الشغل هيتحفظ على موبايلك وه يترفع لوحده لما النت يرجع.</p>
+  </div>
+<script>
+(function(){
+  var LIVE='https://mohamedkany1-gif.github.io/CLIENT-PRO/';
+  var note=document.getElementById('note'),btn=document.getElementById('go'),busy=false;
+  function open(){location.replace(LIVE)}
+  function probe(){
+    var ctl=('AbortController' in window)?new AbortController():null;
+    var t=setTimeout(function(){try{ctl&&ctl.abort()}catch(_){}} ,5000);
+    return fetch(LIVE+'version.json?t='+Date.now(),{cache:'no-store',mode:'cors',signal:ctl?ctl.signal:undefined})
+      .then(function(r){return !!r&&r.ok})
+      .catch(function(){return false})
+      .then(function(ok){clearTimeout(t);return ok});
+  }
+  function tryOpen(){
+    if(busy)return;busy=true;
+    btn.innerHTML='<span class="spin"></span>جاري الفتح...';
+    note.textContent='';
+    probe().then(function(ok){
+      busy=false;btn.textContent='سجّل عميل بدون نت';
+      if(ok)open();
+      else note.textContent='لسه مفيش نت. جرّب تاني بعد لحظة.';
+    });
+  }
+  btn.addEventListener('click',tryOpen);
+  probe().then(function(ok){if(ok)open()});
+  setInterval(function(){probe().then(function(ok){if(ok)open()})},5000);
+  window.addEventListener('online',function(){probe().then(function(ok){if(ok)open()})});
+})();
+</script>
+</body>
+</html>
