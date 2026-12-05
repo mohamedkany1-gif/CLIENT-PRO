@@ -1,4 +1,4 @@
-const APP_VERSION = 'v4.8.5';
+const APP_VERSION = 'v4.8.6';
 const CACHE_NAME = `client-pro-${APP_VERSION}`;
 const LIVE_URL = 'https://mohamedkany1-gif.github.io/CLIENT-PRO/';
 const ESSENTIAL = [

@@ -2255,7 +2255,7 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
  </button>
  <button type="button" class="stat" id="statSettings" onclick="openSettingsModal()">
   <div class="stat-top"><span>الإعدادات</span><span class="stat-icon">⚙️</span></div>
-  <strong id="settingsVersionBadge">v4.8.5</strong>
+  <strong id="settingsVersionBadge">v4.8.6</strong>
   <div class="stat-foot"><span id="settingsCardFootText">الإصدار، التحديثات، المظهر واللغة</span><span>←</span></div>
  </button>
 </section>
@@ -2406,12 +2406,12 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
     <h2 style="font-size:15px;margin:0">معلومات الإصدار والتحديثات</h2>
     <span id="updateAvailableBadge" class="update-pill-alert hidden">🔔 تحديث جديد متاح</span>
    </div>
-   <span class="badge" id="appVersionTag">الإصدار v4.8.5</span>
+   <span class="badge" id="appVersionTag">الإصدار v4.8.6</span>
   </div>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px">
    <div>
     <div id="updateStatusTitle" style="font-weight:800;font-size:14px">جاري التحقق من حالة التحديثات...</div>
-    <div id="updateStatusDesc" class="sub">النسخة المثبتة حالياً: v4.8.5 — عند توفر إصدار أحدث ستظهر ملاحظاته هنا.</div>
+    <div id="updateStatusDesc" class="sub">النسخة المثبتة حالياً: v4.8.6 — عند توفر إصدار أحدث ستظهر ملاحظاته هنا.</div>
     <div id="releaseNotesSettings" class="sub" style="display:none;margin-top:8px;white-space:pre-wrap"></div>
    </div>
    <div class="actions">
@@ -2421,7 +2421,15 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
    </div>
   </div>
   <div id="whatsNewBox" class="report-visits-box" style="margin-top:8px">
-   <div class="report-visits-head"><span>✨ ما الجديد في الإصدار</span><span class="badge" id="whatsNewVersionBadge">v4.8.5</span></div>
+   <div class="report-visits-head"><span>✨ ما الجديد في الإصدار</span><span class="badge" id="whatsNewVersionBadge">v4.8.6</span></div>
+   <div class="report-visit-item">
+    <div style="font-weight:800;font-size:13px">• حفظ العميل بقى فوري</div>
+    <div class="sub">العميل والزيارة بيتحفظوا في أقل من ثانية والصورة بتكمل لوحدها في الخلفية وتظهر لما تخلص.</div>
+   </div>
+   <div class="report-visit-item">
+    <div style="font-weight:800;font-size:13px">• صورة العميل بتتمسح مع العميل</div>
+    <div class="sub">لما تحذف عميل، صورته بتتشال من السيرفر كمان، مش بتفضل محجوزة.</div>
+   </div>
    <div class="report-visit-item">
     <div style="font-weight:800;font-size:13px">• قفل الثيمات والأيقونات بكود</div>
     <div class="sub">كل الثيمات والأيقونات عدا الأصلي مقفولة، وكود واحد يفتحهم معاً على الجهاز.</div>
@@ -2554,7 +2562,7 @@ function isNetworkError(err){
 async function hasLiveInternetConnection(){
   if(typeof navigator!=='undefined'&&navigator.onLine===false)return false;
   const controller=typeof AbortController!=='undefined'?new AbortController():null;
-  const timer=controller?setTimeout(()=>controller.abort(),4000):null;
+  const timer=controller?setTimeout(()=>controller.abort(),2500):null;
   try{
     await fetch(`${SUPABASE_URL}/auth/v1/health`,{
       method:'GET',
@@ -3196,6 +3204,31 @@ function getCachedSignedPhoto(path){
   try{const stored=readStoredSignedPhotos();delete stored[path];sessionStorage.setItem(SIGNED_PHOTO_SESSION_KEY,JSON.stringify(stored));}catch(_){}
   return '';
 }
+const CP_PHOTO_DB='clientpro_photos_v1',CP_PHOTO_STORE='photos';
+function cpPhotoDB(){return new Promise((res,rej)=>{try{const r=indexedDB.open(CP_PHOTO_DB,1);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains(CP_PHOTO_STORE))d.createObjectStore(CP_PHOTO_STORE)};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+async function cpPhotoPut(key,blob){if(!key||!blob)return;try{const d=await cpPhotoDB();await new Promise((res,rej)=>{const tx=d.transaction(CP_PHOTO_STORE,'readwrite');tx.objectStore(CP_PHOTO_STORE).put(blob,String(key));tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}catch(_){}}
+async function cpPhotoGet(key){if(!key)return null;try{const d=await cpPhotoDB();return await new Promise((res,rej)=>{const tx=d.transaction(CP_PHOTO_STORE,'readonly');const q=tx.objectStore(CP_PHOTO_STORE).get(String(key));q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})}catch(_){return null}}
+const cpPhotoURLs=new Map();
+function cpPhotoUrl(key,blob){const k=String(key);if(cpPhotoURLs.has(k))return cpPhotoURLs.get(k);const u=URL.createObjectURL(blob);cpPhotoURLs.set(k,u);return u}
+async function cpPhotoDel(key){if(!key)return;try{const k=String(key);const u=cpPhotoURLs.get(k);if(u){try{URL.revokeObjectURL(u)}catch(_){}cpPhotoURLs.delete(k)}}catch(_){}
+try{const d=await cpPhotoDB();await new Promise((res,rej)=>{const tx=d.transaction(CP_PHOTO_STORE,'readwrite');tx.objectStore(CP_PHOTO_STORE).delete(String(key));tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}catch(_){}}
+function cpPhotoOk(path,url){
+  document.querySelectorAll('[data-photo-path]').forEach(img=>{
+    if(img.getAttribute('data-photo-path')===path){img.src=url;img.classList.remove('hidden');}
+  });
+  document.querySelectorAll('[data-photo-loading]').forEach(el=>{if(el.getAttribute('data-photo-loading')===path)el.remove();});
+}
+function cpPhotoFail(path,retry){
+  document.querySelectorAll('[data-photo-loading]').forEach(el=>{
+    if(el.getAttribute('data-photo-loading')!==path)return;
+    if(retry&&!el.getAttribute('data-photo-retried')){
+      el.setAttribute('data-photo-retried','1');
+      setTimeout(()=>{signedPhoto(path).then(u=>{if(u)cpPhotoOk(path,u);else cpPhotoFail(path,false);}).catch(()=>cpPhotoFail(path,false));},3000);
+      return;
+    }
+    el.textContent='تعذر تحميل الصورة';
+  });
+}
 async function signedPhoto(path){
   if(!path)return '';
   const cached=getCachedSignedPhoto(path);if(cached)return cached;
@@ -3283,14 +3316,11 @@ async function render(){
   const rowsHtml=visibleList.map(c=>{
     const cachedPhoto=getCachedSignedPhoto(c.device_photo);
     if(c.device_photo&&!cachedPhoto){
-      signedPhoto(c.device_photo).then(url=>{
-        if(url){
-          document.querySelectorAll('[data-photo-path]').forEach(img=>{
-            if(img.getAttribute('data-photo-path')===c.device_photo){img.src=url;img.classList.remove('hidden');}
-          });
-          document.querySelectorAll('[data-photo-loading]').forEach(el=>{if(el.getAttribute('data-photo-loading')===c.device_photo)el.remove();});
-        }
-      }).catch(()=>{document.querySelectorAll('[data-photo-loading]').forEach(el=>{if(el.getAttribute('data-photo-loading')===c.device_photo)el.textContent='تعذر تحميل الصورة';});});
+      cpPhotoGet(c.id).then(blob=>{
+        if(blob){cpPhotoOk(c.device_photo,cpPhotoUrl(c.id,blob));return true}
+        return signedPhoto(c.device_photo).then(url=>{if(url)cpPhotoOk(c.device_photo,url);else cpPhotoFail(c.device_photo,true)})
+          .catch(()=>cpPhotoFail(c.device_photo,true));
+      });
     }
     const remFormatted=formatDateTimeAR(c.reminder_at);
     const isDue=c.reminder_at&&(new Date(c.reminder_at).getTime()<=now);
@@ -3596,6 +3626,7 @@ $('enableNotifBtn').onclick=async()=>{
 
 function formValue(id){return $(id).value.trim()}
 
+function cpTO(p,ms,label){return new Promise((res,rej)=>{let done=false;const t=setTimeout(()=>{if(done)return;done=true;const e=new Error((label||'request')+' timeout');e.name='TimeoutError';rej(e)},ms||15000);Promise.resolve(p).then(v=>{if(done)return;done=true;clearTimeout(t);res(v)},e=>{if(done)return;done=true;clearTimeout(t);rej(e)})})}
 $('customerForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const id=$('editId').value||crypto.randomUUID();
@@ -3608,7 +3639,7 @@ $('customerForm').addEventListener('submit',async e=>{
   try{
     if(window.cpOffline&&window.cpOffline.active()){if(await window.cpOffline.captureCustomer({id,old,parts})){resetForm();return}}
     let photoPath=old?.device_photo||null;
-    if(selectedPhotoFile)photoPath=await uploadPhoto(selectedPhotoFile,id);
+    if(old&&selectedPhotoFile)photoPath=await uploadPhoto(selectedPhotoFile,id);
     else if(!currentPhotoPath)photoPath=null;
 
     const reminderVal=$('reminderAt').value?new Date($('reminderAt').value).toISOString():null;
@@ -3626,25 +3657,54 @@ $('customerForm').addEventListener('submit',async e=>{
       reminder_at:reminderVal
     };
     if(old){
-      const result=await db.from('customers').update(payload).eq('id',id).select().single();
+      const result=await cpTO(db.from('customers').update(payload).eq('id',id).select().single(),20000,'update');
       if(result.error)throw result.error;
       cpW=true;
-      if(initDateVal||parts.length){
-        const {data:visit,error:visitError}=await db.from('visits').insert({customer_id:id,visit_date:initDateVal||localDate(),problem_description:payload.problem_description,notes:payload.notes}).select().single();
-        if(visitError)throw visitError;
-        if(parts.length){const {error:partsError}=await db.from('spare_parts').insert(parts.map(p=>({...p,visit_id:visit.id})));if(partsError){await db.from('visits').delete().eq('id',visit.id);throw partsError}}
-        await logActivity(id,'visited','تسجيل زيارة وقطع غيار');
-      }
-      await logActivity(id,'updated','تعديل بيانات العميل');
+      customers=customers.map(c=>c.id===id?{...c,...(result.data||payload)}:c);
+      resetForm();
+      render();
       toast('تم تحديث بيانات العميل');
+      logActivity(id,'updated','تعديل بيانات العميل');
+      if(initDateVal||parts.length){
+        (async()=>{
+          try{
+            const {data:visit,error:visitError}=await db.from('visits').insert({customer_id:id,visit_date:initDateVal||localDate(),problem_description:payload.problem_description,notes:payload.notes}).select().single();
+            if(visitError)throw visitError;
+            if(parts.length){const {error:partsError}=await db.from('spare_parts').insert(parts.map(p=>({...p,visit_id:visit.id})));if(partsError){await db.from('visits').delete().eq('id',visit.id);throw partsError}}
+            logActivity(id,'visited','تسجيل زيارة وقطع غيار');
+          }catch(err){console.warn('visit after edit',err);toast('العميل اتعدل. الزيارة أو القطع ماتسجلوش، جرّب تسجلهم من جديد')}
+        })();
+      }
+      return;
     }else{
       const visit={visit_date:initDateVal||localDate(),problem_description:payload.problem_description,notes:payload.notes};
-      const {data,error}=await db.rpc('clientpro_create_customer_visit',{p_customer:payload,p_parts:parts,p_visit:visit});
+      const pendingPhoto=selectedPhotoFile;
+      const {data,error}=await cpTO(db.rpc('clientpro_create_customer_visit',{p_customer:{...payload,device_photo:null},p_parts:parts,p_visit:visit}),12000,'save');
       if(error)throw error;
       cpW=true;
       const savedId=typeof data==='string'?data:(data?.id||id);
-      await logActivity(savedId,'created','إضافة عميل مع الزيارة وقطع الغيار');
+      customers=[{...payload,id:savedId,device_photo:null,created_at:new Date().toISOString()},...customers.filter(c=>c.id!==savedId)];
+      $('saveBtn').disabled=false;
+      resetForm();
+      render();
       toast('تم حفظ العميل والزيارة وقطع الغيار');
+      (async()=>{
+        try{
+          if(pendingPhoto){
+            try{await cpPhotoPut(savedId,await compressPhotoForUpload(pendingPhoto,1920,0.85))}catch(_){}
+            const path=await uploadPhoto(pendingPhoto,savedId);
+            const upd=await db.from('customers').update({device_photo:path}).eq('id',savedId);
+            if(upd.error)throw upd.error;
+            const row=customers.find(c=>c.id===savedId);
+            if(row){row.device_photo=path;render();}
+          }
+          logActivity(savedId,'created','إضافة عميل مع الزيارة وقطع الغيار');
+        }catch(err){
+          console.warn('background save step',err);
+          if(pendingPhoto)toast('العميل اتحفظ. الصورة ماترفعتش، ارفعها من التعديل');
+        }
+      })();
+      return;
     }
     resetForm();
     await loadCustomers();
@@ -3656,10 +3716,13 @@ $('customerForm').addEventListener('submit',async e=>{
 });
 
 async function logActivity(customerId,action,details){
-  const {data:{user}}=await db.auth.getUser();
-  if(!user)return;
-  const {error}=await db.from('customer_activity').insert({customer_id:customerId,user_id:user.id,action,details});
-  if(error)console.warn('activity log',error);
+  try{
+    const {data}=await db.auth.getSession();
+    const uid=data&&data.session&&data.session.user&&data.session.user.id;
+    if(!uid)return;
+    const {error}=await db.from('customer_activity').insert({customer_id:customerId,user_id:uid,action,details});
+    if(error)console.warn('activity log',error);
+  }catch(err){console.warn('activity log',err)}
 }
 
 window.editCustomer=async id=>{
@@ -3696,9 +3759,10 @@ window.deleteCustomer=async id=>{
   const c=customers.find(x=>x.id===id);
   if(!c||!confirm(`تأكيد حذف العميل «${c.name}»؟ سيتم حذف الزيارات وقطع الغيار المرتبطة به.`))return;
   try{
+    cpPhotoDel(id);
+    if(c.device_photo){const rm=await db.storage.from('customer-photos').remove([c.device_photo]);if(rm.error)console.warn('photo remove',rm.error);}
     const {error}=await db.from('customers').delete().eq('id',id);
     if(error)throw error;
-    if(c.device_photo)await db.storage.from('customer-photos').remove([c.device_photo]);
     await logActivity(null,'deleted',`حذف العميل ${c.name}`);
     toast('تم حذف العميل');
     await loadCustomers();
@@ -4289,7 +4353,7 @@ window.toggleThemeMode=function(){
 syncThemeUI(getPreferredTheme());
 
 /* ===== نظام التحديثات والإعدادات (v3.9) ===== */
-const APP_VERSION='v4.8.5';window.CP_APP_VERSION=APP_VERSION;
+const APP_VERSION='v4.8.6';window.CP_APP_VERSION=APP_VERSION;
 const BUILD_VERSION=APP_VERSION;
 const LANG_STORAGE_KEY='clientpro_lang_mode';
 let pendingRemoteVersion=null;
@@ -5733,7 +5797,7 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 })();
 </script>
 <script id="cpOfflineMode">
-/* v4.8.5 offline-safe saving. Work is stored on the phone (IndexedDB) first when there is no usable network,
+/* v4.8.6 offline-safe saving. Work is stored on the phone (IndexedDB) first when there is no usable network,
    then uploaded automatically for the SAME signed-in account. Nothing is read from or shown out of the server while offline. */
 (function(){
  if(window.cpOffline)return;
@@ -5779,8 +5843,9 @@ async function curUid(){
  function wantQueue(){return capture||navigator.onLine===false}
  function persist(){try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(_){}}
  async function photoBlob(file){
-  if(!file)return null;
-  try{var f=await compressPhotoForUpload(file,1920,0.85);return f}catch(_){return file}
+  // Stored as picked: no compression on the save path. The queue compresses
+  // right before uploading, in the background.
+  return file||null;
  }
  /* ---------- capture (build + store) ---------- */
  async function captureCustomer(ctx){
@@ -5791,6 +5856,7 @@ async function curUid(){
    var photoPath=old&&old.device_photo||null;
    if(!file&&!curPath)photoPath=null;
    var blob=await photoBlob(file);
+   if(file)cpPhotoPut(id,file);
    var rem=$('reminderAt').value?new Date($('reminderAt').value).toISOString():null;
    var initDate=getDMYValue('initDay','initMonth','initYear');
    var payload={id:id,name:formValue('name'),phone:formValue('phone')||null,address:formValue('address')||null,device_type:formValue('device')||null,
@@ -5901,6 +5967,27 @@ async function curUid(){
   return {path:path};
  }
  function fromTag(e,asUid){var u=(asUid&&asUid.uid)||asUid;return (e.uid&&u&&e.uid!==u)?' · اترفع من حساب مختلف':''}
+ async function ensureQueuedPhoto(e,asUid){
+  if(!(e.photo&&!e.photoPath))return;
+   var tok=await freshToken(asUid&&asUid.token,true);
+   if(!tok)throw new Error('الصورة: مفيش جلسة دخول صالحة، سجّل دخول تاني');
+   var texp=jwtExp(tok);
+   if(texp&&texp*1000<=Date.now())throw new Error('الصورة: جلسة الدخول انتهت، سجّل دخول تاني');
+   var ppath=e.payload.id+'/'+(crypto.randomUUID?crypto.randomUUID():String(Date.now()))+'.jpg';
+   var pr=await tokenProbe(tok,e.uid);
+   if(pr.status===401||pr.status===403)throw new Error('الصورة: السيرفر مش قابل جلسة الدخول ('+pr.status+(pr.msg?(' · '+pr.msg):'')+'). اعمل تسجيل خروج وادخل تاني مرة واحدة وبعدين ارفع دلوقتي');
+   var toSend=e.photo;
+  try{toSend=await compressPhotoForUpload(e.photo,1920,0.85);}catch(_){toSend=e.photo}
+  cpPhotoPut(e.payload.id,toSend);
+  var up=await uploadPhotoMain(ppath,toSend);
+   if(up.error){
+    var up2=await uploadPhotoRaw(tok,e.payload.id,toSend);
+    if(up2.error)throw new Error(stepErr('الصورة',up.error+' / '+up2.error+' '+probeTag(pr)));
+    up=up2;
+   }
+   e.photoPath=up.path;e.payload.device_photo=up.path;await put(e);
+
+ }
  async function playOne(e,asUid){
   if(e.type==='visit_add'){
    if(!e.visitId){
@@ -5922,22 +6009,7 @@ async function curUid(){
    await logAct(e.customerId,'visited','تسجيل زيارة وقطع غيار'+fromTag(e,asUid));
    return;
   }
-  if(e.photo&&!e.photoPath){
-   var tok=await freshToken(asUid&&asUid.token,true);
-   if(!tok)throw new Error('الصورة: مفيش جلسة دخول صالحة، سجّل دخول تاني');
-   var texp=jwtExp(tok);
-   if(texp&&texp*1000<=Date.now())throw new Error('الصورة: جلسة الدخول انتهت، سجّل دخول تاني');
-   var ppath=e.payload.id+'/'+(crypto.randomUUID?crypto.randomUUID():String(Date.now()))+'.jpg';
-   var pr=await tokenProbe(tok,e.uid);
-   if(pr.status===401||pr.status===403)throw new Error('الصورة: السيرفر مش قابل جلسة الدخول ('+pr.status+(pr.msg?(' · '+pr.msg):'')+'). اعمل تسجيل خروج وادخل تاني مرة واحدة وبعدين ارفع دلوقتي');
-   var up=await uploadPhotoMain(ppath,e.photo);
-   if(up.error){
-    var up2=await uploadPhotoRaw(tok,e.payload.id,e.photo);
-    if(up2.error)throw new Error(stepErr('الصورة',up.error+' / '+up2.error+' '+probeTag(pr)));
-    up=up2;
-   }
-   e.photoPath=up.path;e.payload.device_photo=up.path;await put(e);
-  }
+  if(e.type!=='customer_create'&&e.photo&&!e.photoPath)await ensureQueuedPhoto(e,asUid);
   if(e.type==='customer_create'){
    var q=await withTimeout(db.from('customers').select('id').eq('id',e.payload.id).maybeSingle(),15000,'customer');
    if(q.error)throw q.error;
@@ -5945,6 +6017,11 @@ async function curUid(){
     var c=await withTimeout(db.rpc('clientpro_create_customer_visit',{p_customer:e.payload,p_parts:e.parts,p_visit:e.visit}),20000,'save');
     if(c.error)throw new Error(stepErr('الحفظ',c.error));
     await logAct(e.payload.id,'created','إضافة عميل مع الزيارة وقطع الغيار'+fromTag(e,asUid));
+   }
+   if(e.photo&&!e.photoPath){
+    await ensureQueuedPhoto(e,asUid);
+    var link=await withTimeout(db.from('customers').update({device_photo:e.photoPath}).eq('id',e.payload.id),15000,'photo-link');
+    if(link.error)throw new Error(stepErr('الصورة',link.error));
    }
    return;
   }
