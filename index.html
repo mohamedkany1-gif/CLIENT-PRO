@@ -2255,7 +2255,7 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
  </button>
  <button type="button" class="stat" id="statSettings" onclick="openSettingsModal()">
   <div class="stat-top"><span>الإعدادات</span><span class="stat-icon">⚙️</span></div>
-  <strong id="settingsVersionBadge">v4.8.3</strong>
+  <strong id="settingsVersionBadge">v4.8.4</strong>
   <div class="stat-foot"><span id="settingsCardFootText">الإصدار، التحديثات، المظهر واللغة</span><span>←</span></div>
  </button>
 </section>
@@ -2406,12 +2406,12 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
     <h2 style="font-size:15px;margin:0">معلومات الإصدار والتحديثات</h2>
     <span id="updateAvailableBadge" class="update-pill-alert hidden">🔔 تحديث جديد متاح</span>
    </div>
-   <span class="badge" id="appVersionTag">الإصدار v4.8.3</span>
+   <span class="badge" id="appVersionTag">الإصدار v4.8.4</span>
   </div>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px">
    <div>
     <div id="updateStatusTitle" style="font-weight:800;font-size:14px">جاري التحقق من حالة التحديثات...</div>
-    <div id="updateStatusDesc" class="sub">النسخة المثبتة حالياً: v4.8.3 — عند توفر إصدار أحدث ستظهر ملاحظاته هنا.</div>
+    <div id="updateStatusDesc" class="sub">النسخة المثبتة حالياً: v4.8.4 — عند توفر إصدار أحدث ستظهر ملاحظاته هنا.</div>
     <div id="releaseNotesSettings" class="sub" style="display:none;margin-top:8px;white-space:pre-wrap"></div>
    </div>
    <div class="actions">
@@ -2421,7 +2421,7 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
    </div>
   </div>
   <div id="whatsNewBox" class="report-visits-box" style="margin-top:8px">
-   <div class="report-visits-head"><span>✨ ما الجديد في الإصدار</span><span class="badge" id="whatsNewVersionBadge">v4.8.3</span></div>
+   <div class="report-visits-head"><span>✨ ما الجديد في الإصدار</span><span class="badge" id="whatsNewVersionBadge">v4.8.4</span></div>
    <div class="report-visit-item">
     <div style="font-weight:800;font-size:13px">• قفل الثيمات والأيقونات بكود</div>
     <div class="sub">كل الثيمات والأيقونات عدا الأصلي مقفولة، وكود واحد يفتحهم معاً على الجهاز.</div>
@@ -4286,7 +4286,7 @@ window.toggleThemeMode=function(){
 syncThemeUI(getPreferredTheme());
 
 /* ===== نظام التحديثات والإعدادات (v3.9) ===== */
-const APP_VERSION='v4.8.3';window.CP_APP_VERSION=APP_VERSION;
+const APP_VERSION='v4.8.4';window.CP_APP_VERSION=APP_VERSION;
 const BUILD_VERSION=APP_VERSION;
 const LANG_STORAGE_KEY='clientpro_lang_mode';
 let pendingRemoteVersion=null;
@@ -5732,7 +5732,7 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 })();
 </script>
 <script id="cpOfflineMode">
-/* v4.8.3 offline-safe saving. Work is stored on the phone (IndexedDB) first when there is no usable network,
+/* v4.8.4 offline-safe saving. Work is stored on the phone (IndexedDB) first when there is no usable network,
    then uploaded automatically for the SAME signed-in account. Nothing is read from or shown out of the server while offline. */
 (function(){
  if(window.cpOffline)return;
@@ -5829,6 +5829,40 @@ async function curUid(){
   }catch(_){return null}
  }
  function stepErr(step,msg){return step+': '+String((msg&&msg.message)||msg||'')}
+ function jwtExp(t){
+  try{var p=String(t||'').split('.');if(p.length!==3)return 0;var s=p[1].replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var o=JSON.parse(atob(s));return Number(o.exp||0)}catch(_){return 0}
+ }
+ async function freshToken(seed){
+  var tok=seed||'';
+  var exp=jwtExp(tok);
+  if(!tok||(exp&&exp*1000-Date.now()<180000)){
+   try{var r=await withTimeout(db.auth.refreshSession(),15000,'auth');var t2=r&&r.data&&r.data.session&&r.data.session.access_token;if(t2)tok=t2}catch(_){}
+   var t3=await accessToken();if(t3)tok=t3;
+  }
+  return tok;
+ }
+ function tokTag(t){try{return t?(t.slice(0,10)+'…('+t.length+')'):'لا يوجد'}catch(_){return '؟'}}
+ async function uploadPhotoRaw(tok,custId,blob){
+  var path=custId+'/'+(crypto.randomUUID?crypto.randomUUID():String(Date.now()))+'.jpg';
+  var url=SUPABASE_URL+'/storage/v1/object/customer-photos/'+path.split('/').map(encodeURIComponent).join('/');
+  var res,txt='';
+  try{
+   res=await withTimeout(fetch(url,{method:'POST',cache:'no-store',headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+tok,'content-type':(blob&&blob.type)||'image/jpeg','x-upsert':'false'},body:blob}),45000,'photo');
+  }catch(err){return {error:'الشبكة قطعت أثناء رفع الصورة ('+String((err&&err.name)||err&&err.message||'')+')'}}
+  try{txt=await res.text()}catch(_){}
+  if(res.ok)return {path:path};
+  if(res.status===409)return uploadPhotoRaw(tok,custId,blob);
+  var m=txt;try{m=(JSON.parse(txt).message)||txt}catch(_){}
+  return {error:'HTTP '+res.status+' '+(String(m||'').slice(0,120)||'بدون رسالة')+' [token '+tokTag(tok)+']'};
+ }
+ async function uploadPhotoLib(tok,custId,blob){
+  var path=custId+'/'+(crypto.randomUUID?crypto.randomUUID():String(Date.now()))+'.jpg';
+  var pc=photoClient(tok);
+  if(!pc)return {error:'مفيش عميل رفع' };
+  var up=await withTimeout(pc.storage.from('customer-photos').upload(path,blob,{upsert:false,contentType:'image/jpeg'}),45000,'photo');
+  if(up.error)return {error:String(up.error.message||up.error)};
+  return {path:path};
+ }
  function fromTag(e,asUid){var u=(asUid&&asUid.uid)||asUid;return (e.uid&&u&&e.uid!==u)?' · اترفع من حساب مختلف':''}
  async function playOne(e,asUid){
   if(e.type==='visit_add'){
@@ -5852,12 +5886,17 @@ async function curUid(){
    return;
   }
   if(e.photo&&!e.photoPath){
-   var path=e.payload.id+'/'+(crypto.randomUUID?crypto.randomUUID():String(Date.now()))+'.jpg';
-   var pc=photoClient(asUid&&asUid.token?asUid.token:await accessToken());
-   if(!pc)throw new Error('الصورة: مفيش جلسة دخول صالحة');
-   var up=await withTimeout(pc.storage.from('customer-photos').upload(path,e.photo,{upsert:false,contentType:'image/jpeg'}),45000,'photo');
-   if(up.error)throw new Error(stepErr('الصورة',up.error));
-   e.photoPath=path;e.payload.device_photo=path;await put(e);
+   var tok=await freshToken(asUid&&asUid.token);
+   if(!tok)throw new Error('الصورة: مفيش جلسة دخول صالحة، سجّل دخول تاني');
+   var texp=jwtExp(tok);
+   if(texp&&texp*1000<=Date.now())throw new Error('الصورة: جلسة الدخول انتهت، سجّل دخول تاني');
+   var up=await uploadPhotoRaw(tok,e.payload.id,e.photo);
+   if(up.error){
+    var up2=await uploadPhotoLib(tok,e.payload.id,e.photo);
+    if(up2.error)throw new Error(stepErr('الصورة',up.error+' / '+up2.error));
+    up=up2;
+   }
+   e.photoPath=up.path;e.payload.device_photo=up.path;await put(e);
   }
   if(e.type==='customer_create'){
    var q=await withTimeout(db.from('customers').select('id').eq('id',e.payload.id).maybeSingle(),15000,'customer');
