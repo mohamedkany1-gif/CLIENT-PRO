@@ -1,4 +1,4 @@
-const APP_VERSION = 'v4.8.1';
+const APP_VERSION = 'v4.8.2';
 const CACHE_NAME = `client-pro-${APP_VERSION}`;
 const ASSETS_TO_CACHE = [
   './',

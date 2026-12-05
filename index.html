@@ -2255,7 +2255,7 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
  </button>
  <button type="button" class="stat" id="statSettings" onclick="openSettingsModal()">
   <div class="stat-top"><span>الإعدادات</span><span class="stat-icon">⚙️</span></div>
-  <strong id="settingsVersionBadge">v4.8.1</strong>
+  <strong id="settingsVersionBadge">v4.8.2</strong>
   <div class="stat-foot"><span id="settingsCardFootText">الإصدار، التحديثات، المظهر واللغة</span><span>←</span></div>
  </button>
 </section>
@@ -2406,12 +2406,12 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
     <h2 style="font-size:15px;margin:0">معلومات الإصدار والتحديثات</h2>
     <span id="updateAvailableBadge" class="update-pill-alert hidden">🔔 تحديث جديد متاح</span>
    </div>
-   <span class="badge" id="appVersionTag">الإصدار v4.8.1</span>
+   <span class="badge" id="appVersionTag">الإصدار v4.8.2</span>
   </div>
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px">
    <div>
     <div id="updateStatusTitle" style="font-weight:800;font-size:14px">جاري التحقق من حالة التحديثات...</div>
-    <div id="updateStatusDesc" class="sub">النسخة المثبتة حالياً: v4.8.1 — عند توفر إصدار أحدث ستظهر ملاحظاته هنا.</div>
+    <div id="updateStatusDesc" class="sub">النسخة المثبتة حالياً: v4.8.2 — عند توفر إصدار أحدث ستظهر ملاحظاته هنا.</div>
     <div id="releaseNotesSettings" class="sub" style="display:none;margin-top:8px;white-space:pre-wrap"></div>
    </div>
    <div class="actions">
@@ -2421,7 +2421,7 @@ html[data-cp-design]:not([data-cp-design="original"]) #recordsTableWrap tbody tr
    </div>
   </div>
   <div id="whatsNewBox" class="report-visits-box" style="margin-top:8px">
-   <div class="report-visits-head"><span>✨ ما الجديد في الإصدار</span><span class="badge" id="whatsNewVersionBadge">v4.8.1</span></div>
+   <div class="report-visits-head"><span>✨ ما الجديد في الإصدار</span><span class="badge" id="whatsNewVersionBadge">v4.8.2</span></div>
    <div class="report-visit-item">
     <div style="font-weight:800;font-size:13px">• قفل الثيمات والأيقونات بكود</div>
     <div class="sub">كل الثيمات والأيقونات عدا الأصلي مقفولة، وكود واحد يفتحهم معاً على الجهاز.</div>
@@ -4286,7 +4286,7 @@ window.toggleThemeMode=function(){
 syncThemeUI(getPreferredTheme());
 
 /* ===== نظام التحديثات والإعدادات (v3.9) ===== */
-const APP_VERSION='v4.8.1';window.CP_APP_VERSION=APP_VERSION;
+const APP_VERSION='v4.8.2';window.CP_APP_VERSION=APP_VERSION;
 const BUILD_VERSION=APP_VERSION;
 const LANG_STORAGE_KEY='clientpro_lang_mode';
 let pendingRemoteVersion=null;
@@ -5732,7 +5732,7 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 })();
 </script>
 <script id="cpOfflineMode">
-/* v4.8.1 offline-safe saving. Work is stored on the phone (IndexedDB) first when there is no usable network,
+/* v4.8.2 offline-safe saving. Work is stored on the phone (IndexedDB) first when there is no usable network,
    then uploaded automatically for the SAME signed-in account. Nothing is read from or shown out of the server while offline. */
 (function(){
  if(window.cpOffline)return;
@@ -5816,7 +5816,8 @@ async function curUid(){
  function afterQueue(){persist();refresh();schedule(1500)}
  /* ---------- upload ---------- */
  async function logAct(id,a,d){try{await logActivity(id,a,d)}catch(_){}}
- async function playOne(e){
+ function fromTag(e,asUid){return (e.uid&&asUid&&e.uid!==asUid)?' · اترفع من حساب مختلف':''}
+ async function playOne(e,asUid){
   if(e.type==='visit_add'){
    if(!e.visitId){
     var ex=await withTimeout(db.from('visits').select('*').eq('customer_id',e.customerId).eq('visit_date',e.visit.visit_date),15000,'visits');
@@ -5834,7 +5835,7 @@ async function curUid(){
    }
    if(e.visit.reminder_at&&!e.remDone){var u=await db.from('customers').update({reminder_at:e.visit.reminder_at}).eq('id',e.customerId);if(u.error)throw u.error;e.remDone=true;await put(e)}
    if(e.parts.length&&!e.partsDone){var p=await db.from('spare_parts').insert(e.parts.map(function(x){return Object.assign({},x,{visit_id:e.visitId})}));if(p.error)throw p.error;e.partsDone=true;await put(e)}
-   await logAct(e.customerId,'visited','تسجيل زيارة وقطع غيار');
+   await logAct(e.customerId,'visited','تسجيل زيارة وقطع غيار'+fromTag(e,asUid));
    return;
   }
   if(e.photo&&!e.photoPath){
@@ -5849,7 +5850,7 @@ async function curUid(){
    if(!q.data){
     var c=await withTimeout(db.rpc('clientpro_create_customer_visit',{p_customer:e.payload,p_parts:e.parts,p_visit:e.visit}),20000,'save');
     if(c.error)throw c.error;
-    await logAct(e.payload.id,'created','إضافة عميل مع الزيارة وقطع الغيار');
+    await logAct(e.payload.id,'created','إضافة عميل مع الزيارة وقطع الغيار'+fromTag(e,asUid));
    }
    return;
   }
@@ -5862,7 +5863,7 @@ async function curUid(){
    e.visitDone=true;await put(e);
    await logAct(e.payload.id,'visited','تسجيل زيارة وقطع غيار');
   }
-  await logAct(e.payload.id,'updated','تعديل بيانات العميل');
+  await logAct(e.payload.id,'updated','تعديل بيانات العميل'+fromTag(e,asUid));
  }
  async function canUpload(manual){
   if(navigator.onLine===false)return null;
@@ -5883,10 +5884,9 @@ async function curUid(){
    var list=uid?await all():[];
    for(var i=0;i<list.length;i++){
     var e=list[i];
-    if(e.uid&&e.uid!==uid){skipped++;continue}
     if(e.state==='failed'&&!force)continue;
     try{
-     await withTimeout(playOne(e),120000,'upload');await del(e.opId);ok++;
+     await withTimeout(playOne(e,uid),120000,'upload');await del(e.opId);ok++;
     }catch(err){
      if(isNet(err)){skip=skip||'net';break}
      lastErr=String((err&&err.message)||err||'').slice(0,200);
@@ -5926,7 +5926,6 @@ async function curUid(){
   else if(r.skip==='signin'){msg='مش مسجل دخول. سجّل دخول بنفس الحساب الأول وبعدين اضغط ارفع دلوقتي.';tone='warn'}
   else if(r.skip==='offline'){msg='التطبيق لسه شايف إن مفيش نت. استنى ثانية وجرب تاني.';tone='warn'}
   else if(r.skip==='net'){msg='النت قطع أثناء الرفع. الشغل محفوظ على الموبايل وهيرجع لوحده.';tone='warn'}
-  else if(r.skipped){msg='الشغل ده متسجل بحساب تاني. سجّل دخول بنفس الحساب اللي سجلت بيه.';tone='warn'}
   else {msg='مفيش حاجة محتاجة رفع.';tone='warn'}
   if(st){st.style.display='block';st.textContent=msg;st.style.color=tone==='bad'?'#b91c1c':(tone==='warn'?'#92400e':'#047857')}
   T(msg);
@@ -5962,11 +5961,21 @@ async function curUid(){
    +'#cpCaptureBtn{margin-top:6px;border:0;border-radius:12px;padding:12px 16px;font:inherit;font-weight:800;background:var(--cp-accent,#a92835);color:#fff;cursor:pointer;display:none}html.cp-offline-active #cpCaptureBtn.can{display:inline-block}'
    +'#cpCaptureStrip{display:none;margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#fff7e6;color:#7a4b00;border:1px solid #f2d18b;font-size:13.5px;font-weight:800;line-height:1.7}html.cp-capture-only #cpCaptureStrip{display:block}html.dark #cpCaptureStrip{background:#33280f;color:#ffd98a;border-color:#6b5316}#cpCaptureStrip button{margin-top:8px;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:800;background:var(--cp-accent,#a92835);color:#fff;cursor:pointer}'
    +'html.cp-capture-only #cpOfflineGuard.cp-offline-guard{display:none!important}html.cp-capture-only #loginScreen{display:none!important}html.cp-capture-only #app{display:block!important}html.cp-capture-only #app main.wrap>*:not(#editor):not(#cpCaptureStrip){display:none!important}html.cp-capture-only #userEmail,html.cp-capture-only #logoutBtn{display:none!important}';
+  st.textContent+='#cpOfflineBanner{transition:transform .12s ease;touch-action:pan-y}'
+   +'#cpOfflineBanner.dragging{transition:none}'
+   +'#cpOfflineBanner .cpo-swipe-tag{position:absolute;top:-11px;inset-inline-start:14px;display:none;background:#fee2e2;color:#991b1b;font-weight:800;font-size:11px;padding:2px 9px;border-radius:20px;border:1px solid #fecaca;pointer-events:none}'
+   +'#cpOfflineBanner.dragging .cpo-swipe-tag{display:inline-block}'
+   +'.cpo-del-actions{display:flex;gap:8px;margin-top:12px}'
+   +'.cpo-del-list{margin:8px 0 0;padding-inline-start:18px;font-size:13px;line-height:1.9;font-weight:700}';
   document.head.appendChild(st);
   var b=document.createElement('div');b.id='cpOfflineBanner';b.setAttribute('role','status');
-  b.innerHTML='<span class="cpo-txt"></span><button type="button" id="cpoOpen">التفاصيل</button>';
+  b.innerHTML='<span class="cpo-swipe-tag">مسح</span><span class="cpo-txt"></span><button type="button" id="cpoOpen">التفاصيل</button>';
   document.body.appendChild(b);
   $('cpoOpen').onclick=openList;
+  b.addEventListener('pointerdown',barDown,{passive:true});
+  b.addEventListener('pointermove',barMove);
+  b.addEventListener('pointerup',barUp);
+  b.addEventListener('pointercancel',barUp);
   /* guard button */
   var card=document.querySelector('#cpOfflineGuard .cp-offline-card');
   if(card){var cb=document.createElement('button');cb.type='button';cb.id='cpCaptureBtn';cb.textContent='سجّل عميل بدون نت';cb.onclick=enterCapture;card.appendChild(cb);
@@ -5987,6 +5996,46 @@ async function curUid(){
  function netBack(){
   if(!capture)return;var m=$('cpCaptureMsg');if(m)m.textContent='النت رجع. كمّل حفظ اللي في إيدك، وبعدين دوس "خروج" وسجّل دخول بنفس حسابك عشان الشغل يترفع.';
   var x=$('cpCaptureExit');if(x)x.textContent='خروج وتسجيل دخول';
+ }
+ var barEl=null,barX=0,barY=0,barDx=0,barOn=false;
+ function barDown(ev){
+  if(ev.target.closest&&ev.target.closest('button')){barEl=null;return}
+  barEl=$('cpOfflineBanner');if(!barEl)return;barX=ev.clientX;barY=ev.clientY;barDx=0;barOn=false;
+ }
+ function barMove(ev){
+  if(!barEl)return;
+  var dx=ev.clientX-barX,dy=ev.clientY-barY;
+  if(!barOn){if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy))return;barOn=true;barEl.classList.add('dragging')}
+  barDx=dx;barEl.style.transform='translateX('+dx+'px)';
+ }
+ function barUp(){
+  if(!barEl)return;
+  var c=barEl,dx=barDx,on=barOn;barEl=null;barDx=0;barOn=false;
+  c.classList.remove('dragging');c.style.transform='';
+  if(on&&Math.abs(dx)>=80)askDeleteAll();
+ }
+ async function askDeleteAll(){
+  var list=[];try{list=await all()}catch(_){}
+  if(!list.length)return;
+  var m=$('cpoDelModal');
+  if(!m){
+   m=document.createElement('div');m.className='modal hidden';m.id='cpoDelModal';
+   m.innerHTML='<div class="modalbox cpo-box" role="dialog" aria-modal="true"><h3 style="margin:0 0 10px;font-size:17px;font-weight:800">تأكيد الحذف</h3><div class="cpo-note cpo-del-body"></div><div class="cpo-del-actions"><button type="button" class="btn" id="cpoDelYes" style="background:#b91c1c;color:#fff;border:0">تأكيد الحذف</button><button type="button" class="btn" id="cpoDelNo">رجوع</button></div></div>';
+   document.body.appendChild(m);
+   m.addEventListener('click',function(e){if(e.target===m)m.classList.add('hidden')});
+   $('cpoDelNo').onclick=function(){m.classList.add('hidden')};
+  }
+  var names=list.map(function(x){return '<li>'+esc(x.name||'بدون اسم')+'</li>'}).join('');
+  m.querySelector('.cpo-del-body').innerHTML=(list.length===1
+   ?'هيتشال سجل واحد من الموبايل ومش هيترفع على السيرفر:'
+   :'هيتشال كل الشغل اللي على الموبايل ('+list.length+' سجل) ومش هيترفع على السيرفر:')+'<ul class="cpo-del-list">'+names+'</ul>';
+  $('cpoDelYes').textContent=(list.length===1?'تأكيد الحذف':'تأكيد حذف '+list.length+' سجل');
+  $('cpoDelYes').onclick=async function(){
+   m.classList.add('hidden');var n=0;
+   for(var i=0;i<list.length;i++){try{await del(list[i].opId);n++}catch(_){}}
+   T(n===1?'اتشال من الموبايل':'اتشال '+n+' سجل من الموبايل');refresh();
+  };
+  m.classList.remove('hidden');
  }
  function openList(){
   if(!modal){
